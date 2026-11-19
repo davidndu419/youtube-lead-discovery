@@ -1,0 +1,21 @@
+#:schema https://supabase.com/schemas/config/v1.json
+# Source-controlled hosted configuration. The project ref is supplied explicitly
+# to remote CLI commands and is never inferred from a local Supabase runtime.
+project_id = "youtube-lead-discovery"
+
+[api]
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+auto_expose_new_tables = false
+
+[db]
+# Keep migration compatibility aligned with the hosted Supabase projects.
+major_version = 17
+
+[db.migrations]
+enabled = true
+schema_paths = []
+
+[edge_runtime]
+deno_version = 2

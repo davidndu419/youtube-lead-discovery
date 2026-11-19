@@ -1,0 +1,56 @@
+# Changelog
+
+This file records user-visible behavior, architecture decisions, schema changes, security/policy changes and operational changes. Add entries under `Unreleased` while work is in progress, then move them to a dated release section. Use `Added`, `Changed`, `Fixed`, `Security`, `Deprecated` and `Removed` headings where applicable. Link migrations and architecture decisions; never include secret values.
+
+## Unreleased
+
+### Added
+
+- Initial project context and documentation governance.
+- Target API/system architecture and logical database schema plan.
+- Mandatory phase-by-phase implementation roadmap.
+- Architecture risk, dependency and specification-consistency review.
+- Testing strategy, acceptance traceability and result-log template.
+- Approved Phase 0 React/Vite/Supabase foundation work.
+- React 19, strict TypeScript and Vite application shell with every planned navigation destination represented as an honest placeholder route.
+- Tailwind design tokens, accessible Radix-based primitives, responsive desktop/mobile navigation and skip-link support.
+- TanStack Query, React Hook Form/Zod, structured error and redacting JSON logger foundations.
+- Supabase local configuration, migration convention, Edge Function shared utilities and a Phase 0 health function.
+- ESLint/Prettier, Vitest/Testing Library/axe, Playwright desktop/mobile checks and GitHub Actions CI.
+- Safe `.env.example`, environment parsing, source/bundle secret scans and complete setup/command documentation.
+- Docker-free cloud-first Supabase scripts for hosted project discovery, remote migration listing, dry-run and reviewed deployment.
+- A portable credential-pattern scan enforced by the ordinary CI validation job.
+
+### Changed
+
+- Renamed the authoritative specification to `docs/technical-specification.md` and updated documentation references.
+- Marked the modular monolith, additional workflow entities, immutable keyword/rule versions, progressive Google consent, top-level-thread response semantics and field-level retention approach as approved architecture decisions.
+- Confirmed the initial one-operator, one-workspace, one-connection and one-Cloud-project deployment boundary; multi-project administration, workload-allocation management and quota borrowing remain deferred.
+- Made Supabase Cloud DEV the authoritative development/integration backend and Vercel Preview the preferred frontend integration environment; Vercel Production will later use a separate Supabase Cloud PROD project.
+- Reduced `supabase/config.toml` to hosted API/migration/Edge Runtime settings and removed the local start, stop and database-reset scripts. Every database script now requires an explicit DEV project ref and remote target.
+- Kept privileged backend behavior in Supabase Edge Functions; no Vercel privileged backend, product schema or Phase 1 behavior was added.
+
+### Security
+
+- Documented workspace RLS, server-side credential boundaries, OAuth token encryption, append-only quota/audit records and free-only provider controls as implementation gates.
+- Disabled Supabase automatic table exposure, ignored real environment files, redacted secret-shaped log fields and verified zero detected secret patterns in source and the production bundle.
+- `npm audit` reports zero known vulnerabilities.
+- Documented browser-safe variables separately from server-only secret names and prevented remote migration scripts from running without a verified Cloud DEV project ref.
+
+### Known limitations
+
+- The authenticated Supabase profile does not expose an intended Cloud DEV project for this repository, and `SUPABASE_DEV_PROJECT_REF` is unset. Remote migration list/dry-run checks therefore remain pending; Phase 0 is not yet formally complete.
+- ESLint 9 is pinned because the current `eslint-plugin-jsx-a11y` peer range does not yet accept ESLint 10; npm warns that this compatibility line is no longer supported. Re-evaluate when the accessibility plugin supports ESLint 10.
+- Playwright's optional downloaded headless shell encountered CDN/DNS failures. The passing E2E suite uses the installed stable Chrome channel.
+
+## Update protocol
+
+For each completed change, record:
+
+- What an operator or developer can now observe.
+- Schema migrations and public contract versions affected.
+- Security, quota, retention or external-provider implications.
+- Breaking behavior and migration/recovery instructions.
+- Known limitations when they materially affect use.
+
+Do not use the changelog as a substitute for `TESTING_LOG.md`, migration files or incident records.

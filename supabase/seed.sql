@@ -1,0 +1,2 @@
+-- Phase 0 intentionally has no product seed data.
+-- Add only deterministic, non-sensitive hosted DEV fixtures in later phases.
