@@ -84,17 +84,14 @@ export function FoundationDashboard() {
 
       <Card className="flex flex-col gap-4 border-amber-200 bg-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-semibold text-amber-950">
-            Product features are not active yet
-          </h2>
+          <h2 className="font-semibold text-amber-950">YouTube channel setup</h2>
           <p className="mt-1 text-sm leading-6 text-amber-900/80">
-            Authentication and workspace isolation are active. YouTube connectivity,
-            campaigns and processing begin only in their separately approved phases.
+            Connect and verify the YouTube channel you want this workspace to use.
           </p>
         </div>
-        <span className="shrink-0 text-xs font-bold tracking-wider text-amber-800 uppercase">
-          Phase 2a approval required
-        </span>
+        <Button asChild variant="secondary">
+          <Link to="/youtube-connection">YouTube Connection</Link>
+        </Button>
       </Card>
     </div>
   )

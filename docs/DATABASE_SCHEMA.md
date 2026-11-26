@@ -142,6 +142,12 @@ Bootstrap uses an `auth.users` trigger plus retry-safe `ensure_user_workspace()`
 
 Cloud DEV integration creates two owners/workspaces plus admin/member fixtures, exercises anonymous and cross-workspace SELECT/INSERT/UPDATE/DELETE and direct RPC abuse, verifies bootstrap cardinality, role capabilities, audit immutability and service-only denial, then cleans all prefixed fixtures in dependency order.
 
+### Phase 2a additions
+
+Migration `20261126130000_phase2a_youtube_oauth_quota.sql` adds private, expiring OAuth state, a unique active quota project, revisioned connections, effective-dated cost/bucket constraints, an inactive reference catalogue, and an immutable outcome table linked one-to-one to ledger admissions. The remaining Phase 1 quota, connection, and control tables retain RLS and browser denial. Browser-safe status is assembled by a service-only RPC after checking membership. Reconciliation snapshots the ledger and adds an immutable observation rather than changing usage rows. Credential material is removed on disconnect, and audit history preserves safe identifiers.
+
+Forward migration `20261126130100_phase2a_link_quota_outcomes.sql` makes the gateway's returned attempt UUID the primary key of the admission and rejects outcomes that reference an unknown or blocked attempt. Duplicate completion requests preserve the first recorded outcome.
+
 ## Retention classification
 
 Every YouTube-derived row carries fetched/refreshed timestamps and source status either directly or through a required source entity. Before production, create a field-level matrix classifying raw API data, mutable profile/video/comment metadata, application-generated workflow facts and audit facts. Attach a verified policy version and action (`refresh`, `delete`, `redact`, or allowed derived retention). The daily job operates from this matrix, not a blanket “30 days” assumption.

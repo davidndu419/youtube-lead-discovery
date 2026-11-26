@@ -19,3 +19,8 @@ schema_paths = []
 
 [edge_runtime]
 deno_version = 2
+
+[functions.youtube]
+# Google calls the GET callback without a Supabase JWT. The POST API validates
+# the Supabase session and workspace role inside the function.
+verify_jwt = false

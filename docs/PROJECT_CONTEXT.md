@@ -10,7 +10,7 @@ The authoritative product source is `docs/technical-specification.md`. If implem
 
 ## Current delivery status
 
-Phase 1 was implemented on 2026-11-26 on top of the Phase 0 foundation. Email/password application authentication, session restoration/refresh, password recovery/update UI, idempotent one-owner workspace bootstrap, settings, audit foundations, protected routes, role capabilities, shared server authorization, the dependency-complete baseline schema and database-enforced workspace isolation are present. Phase 2a has not started.
+Phase 1 provides application authentication, tenant bootstrap, protected routes, settings, audit, and workspace isolation. Phase 2a adds the read-only YouTube connection, central gateway, quota ledger and reconciliation. The controlled Google connection requires an authorized test account and the configured Cloud DEV Google project.
 
 The approved cloud-first adjustment makes Supabase Cloud DEV project `youtube lead discovery` the authoritative development/integration backend. Docker, Podman, local PostgreSQL and a local Supabase runtime are not prerequisites. All Phase 1 migrations are applied through the explicit-target wrapper, generated types are current, and isolated two-workspace adversarial tests pass. See `TESTING_LOG.md` for the target evidence and known hosted Auth-email limitation.
 

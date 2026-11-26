@@ -12,6 +12,7 @@ import { FoundationDashboard } from '@/features/foundation/FoundationDashboard'
 import { NotFoundPage } from '@/features/foundation/NotFoundPage'
 import { PlaceholderPage } from '@/features/foundation/PlaceholderPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
+import { YouTubeConnectionPage } from '@/features/youtube/YouTubeConnectionPage'
 
 import { navigationItems } from './navigation'
 
@@ -30,7 +31,9 @@ export function App() {
         <Route element={<AppShell />}>
           <Route index element={<FoundationDashboard />} />
           {navigationItems
-            .filter((item) => item.path !== '/' && item.path !== '/settings')
+            .filter(
+              (item) => !['/', '/settings', '/youtube-connection'].includes(item.path),
+            )
             .map((item) => (
               <Route
                 key={item.path}
@@ -39,6 +42,7 @@ export function App() {
               />
             ))}
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="youtube-connection" element={<YouTubeConnectionPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

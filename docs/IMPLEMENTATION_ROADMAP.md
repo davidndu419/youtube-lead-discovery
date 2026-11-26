@@ -130,6 +130,10 @@ Auth flows, owner bootstrap, roles, RLS and adversarial isolation tests pass; al
 
 ## Phase 2a — YouTube OAuth, API gateway and quota ledger
 
+**Status: OPEN.** Live Google consent, local channel reload, Cloud DEV quota and security checks, and regression tests passed. The Phase 2a frontend is deployed. The signed-in channel reload from Vercel is pending. [Live acceptance evidence](TESTING_LOG.md#2026-11-26--phase-2a-live-acceptance-evidence)
+
+Implementation includes the protected connection, versioned quota catalogue and single transport. The exit gate includes proof from the configured DEV Google project and the designated operator's live consent and channel verification.
+
 ### Objective
 
 Securely connect one YouTube account and establish the only permitted YouTube transport, versioned quota accounting, basic hard stops and reconciliation. Do not scan comments, reserve quota or build the operational Quota Guard page yet.

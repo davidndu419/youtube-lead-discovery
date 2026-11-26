@@ -127,6 +127,20 @@ The connection flow should support progressive scope elevation. Read-only setup 
 
 ## YouTube integration and Quota Guard
 
+### Phase 2a implementation
+
+The `youtube` Edge Function uses Supabase session verification for POST actions, rechecks database membership, and restricts connection changes to owners. Owner/admin controls and reconciliation and member-safe statuses are scoped by workspace. Google calls the GET callback without a Supabase bearer token. The callback atomically consumes a hashed, ten-minute state tied to the initiating owner and workspace. S256 PKCE protects the code exchange. The Edge Function encrypts the verifier, return origin, and refresh token with AES-256-GCM, fresh random nonces, versioned keys from Edge secrets, and authenticated context for the state or workspace/channel. Access tokens live in memory only.
+
+The CORS allowlist consists of the exact loopback origin `http://127.0.0.1:5173` and the deployed origin `https://youtube-lead-discovery.vercel.app`. Responses vary by Origin. Both frontends share one registered Google callback on Supabase. The callback revalidates the origin stored in the encrypted single-use state and returns there, including when Google declines consent. The canonical Vercel origin from `YOUTUBE_APP_ORIGIN` is the fallback when no valid state supplies an origin.
+
+Initial consent requests `youtube.readonly` with offline access and incremental authorization. The connection records the scopes Google returned. A future explicit upgrade can request `youtube.force-ssl`; a grant alone never enables a publication transport. An operator verification refreshes the access token and calls `channels.list?mine=true` once. Revoked consent transitions to reauthorization-required. Disconnect immediately clears local credentials and pauses the three account-dependent workloads, then attempts revocation and audits its outcome. It preserves application data.
+
+`YouTubeApiGateway.dispatch` has one active operation. The database resolves catalogue versions, validates the workspace revision, and serializes admission per project. Blocked calls carry no charge estimate. An allowed admission commits its conservative charge before the HTTP request. A second immutable record stores the result and references the same attempt ID. A crash before outcome persistence leaves a visibly unresolved admission with its estimate intact. No automatic provider retries are performed. Pacific window boundaries use local midnight and the next local midnight independently, so DST produces 23- or 25-hour days as appropriate.
+
+Reconciliation records a Google Cloud Console observation with actor, bucket and window. Admission uses the greater of the ledger estimate and the latest observation plus app admissions recorded after its baseline. A provider daily quota rejection stops the affected bucket until the next Pacific reset. Frontend displayed balances remain estimates. The legacy external verification gates are carried forward in the roadmap.
+
+Official documentation checked **2026-11-26**. [Web server OAuth, refresh and revocation](https://developers.google.com/identity/protocols/oauth2/web-server), [YouTube scopes](https://developers.google.com/identity/protocols/oauth2/scopes#youtube), [authenticated channel lookup](https://developers.google.com/youtube/data/reference/rest/v3/channels/list), [future reply scope](https://developers.google.com/youtube/data/reference/rest/v3/comments/insert), [quota and reset](https://developers.google.com/youtube/data/determine_quota_cost), [provider errors](https://developers.google.com/youtube/data/reference/rest/v3/errors).
+
 `YouTubeApiGateway.dispatch()` is the only transport allowed to reach YouTube. Static/dependency-boundary tests reject direct YouTube client imports elsewhere. Gateway processing is:
 
 1. Resolve active Cloud project, quota bucket, method-cost version, quota window and pause controls.
@@ -138,7 +152,7 @@ The connection flow should support progressive scope elevation. Read-only setup 
 
 Quota windows use `America/Los_Angeles`. The UI reports app-recorded usage, reservations, reconciled observations, variance and clearly labelled estimated remaining capacity. One initial Cloud project is configured; the schema can hold more, but no project-switching, allocation or borrowing UI is built.
 
-The initial versioned catalogue is seeded from the specification, then verified against official documentation and the actual Cloud project before use: `commentThreads.list`, `comments.list`, `videos.list` and `channels.list` at 1 unit/request; `comments.insert` at 50 units/request; and `search.list` at 1 unit/request plus its distinct configured call-count bucket (the specification's starting point is 100 calls/day). These are effective-dated configuration, not code constants or promises. Every page and every attempt that reaches Google is accounted separately.
+The version 1 reference catalogue uses a 10,000-unit general bucket. `channels.list`, `videos.list`, `commentThreads.list`, and `comments.list` each have a documented cost of 1. `comments.insert` has a documented method cost of 50. `search.list` and `videos.insert` each cost 1 in their own 100-call bucket and do not draw from the general bucket. Only `channels.list` for channel verification can dispatch. Deployments must check their actual project limits before activation. [Google quota calculator](https://developers.google.com/youtube/data/determine_quota_cost)
 
 ## Durable jobs and scheduling
 

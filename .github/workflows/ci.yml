@@ -43,5 +43,8 @@ jobs:
       - name: Scan source and bundle for credential patterns
         run: npm run check:secrets
 
+      - name: Enforce the YouTube API transport boundary
+        run: npm run check:youtube-boundary
+
   # Hosted integration and deployment workflows are intentionally separate from
   # ordinary PR validation and require a protected, explicitly targeted DEV environment.

@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
-const authMock = vi.hoisted(() => ({ authenticated: true }))
+const authMock = vi.hoisted(() => ({ authenticated: true, youtubeConnected: true }))
 const workspace = {
   id: '11111111-1111-4111-8111-111111111111',
   name: 'Phase 1 Workspace',
@@ -70,6 +70,41 @@ vi.mock('@/lib/supabase', () => ({
           : { data: null, error: null },
       ),
     from: (table: string) => queryFor(table),
+    functions: {
+      invoke: () =>
+        Promise.resolve({
+          data: {
+            data: {
+              connection: authMock.youtubeConnected
+                ? {
+                    status: 'CONNECTED',
+                    channelId: 'UCabcdefghijklmnopqrstuv',
+                    title: 'Verified fixture channel',
+                    avatarUrl: null,
+                    scopes: [],
+                    verifiedAt: '2026-11-26T17:00:00Z',
+                  }
+                : null,
+              quota: {
+                recorded: authMock.youtubeConnected ? 2 : 0,
+                limit: 2,
+                remaining: authMock.youtubeConnected ? 0 : 2,
+                stopped: authMock.youtubeConnected,
+                resetsAt: '2026-11-27T08:00:00Z',
+                day: '2026-11-26',
+              },
+              controls: {
+                all: false,
+                scanning: true,
+                monitoring: true,
+                publishing: true,
+              },
+              capabilities: { read: true, reply: false, upgradeRequired: true },
+            },
+          },
+          error: null,
+        }),
+    },
   }),
 }))
 
@@ -87,9 +122,32 @@ function renderApp(initialEntry = '/') {
   )
 }
 
-describe('Phase 1 authenticated application shell', () => {
+describe('Authenticated application shell', () => {
+  it('shows the verified channel and distinguishes measured usage from estimated capacity', async () => {
+    renderApp('/youtube-connection?result=connected')
+    expect(await screen.findByText('Verified fixture channel')).toBeInTheDocument()
+    expect(
+      screen.getByText('YouTube channel verified and connected.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/App measured: 2 \/ 2 general units/)).toBeInTheDocument()
+    expect(screen.getByText(/Estimated remaining: 0/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Verify channel' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Disconnect' })).toBeEnabled()
+  })
   beforeEach(() => {
     authMock.authenticated = true
+    authMock.youtubeConnected = true
+  })
+
+  it('offers Connect YouTube when a signed-in owner has no connected channel', async () => {
+    authMock.youtubeConnected = false
+    renderApp('/youtube-connection')
+
+    expect(await screen.findByRole('button', { name: 'Connect YouTube' })).toBeEnabled()
+    expect(screen.getByRole('heading', { name: 'Disconnected' })).toBeInTheDocument()
+    expect(
+      screen.queryByText('The YouTube connection status could not be loaded.'),
+    ).not.toBeInTheDocument()
   })
 
   it('restores the workspace and renders every planned navigation destination', async () => {

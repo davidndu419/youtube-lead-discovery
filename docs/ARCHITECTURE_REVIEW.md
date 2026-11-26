@@ -141,6 +141,8 @@ These remain single mandated phases but should be delivered as ordered work pack
 
 ## Architecture approval gates
 
+Phase 2a records an immutable ledger admission before the external HTTP request and inserts the outcome separately. This preserves evidence if a worker stops during dispatch and guards concurrent capacity using a project transaction lock. Pending and network-uncertain admissions remain conservatively counted until observed reconciliation. Review actual Google Cloud quota and controlled consent before completing the phase.
+
 All pre-code gates were approved on 2026-11-19:
 
 1. Phase-boundary resolutions are accepted.

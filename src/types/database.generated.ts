@@ -96,9 +96,12 @@ export type Database = {
       }
       api_quota_usage: {
         Row: {
+          charged_estimate: number
           correlation_id: string
-          cost_version: number
+          cost_id: string | null
+          cost_version: number | null
           created_at: string
+          decision: string
           estimated_units: number
           id: string
           idempotency_key: string
@@ -106,17 +109,21 @@ export type Database = {
           observed_units: number | null
           outcome: string
           purpose: string
-          quota_bucket_id: string
-          quota_project_id: string
+          quota_bucket_id: string | null
+          quota_project_id: string | null
+          quota_reset_at: string | null
           quota_window_start: string
-          reached_google: boolean
+          reached_google: boolean | null
           reservation_id: string | null
           workspace_id: string | null
         }
         Insert: {
+          charged_estimate?: number
           correlation_id?: string
-          cost_version: number
+          cost_id?: string | null
+          cost_version?: number | null
           created_at?: string
+          decision?: string
           estimated_units: number
           id?: string
           idempotency_key: string
@@ -124,17 +131,21 @@ export type Database = {
           observed_units?: number | null
           outcome: string
           purpose: string
-          quota_bucket_id: string
-          quota_project_id: string
+          quota_bucket_id?: string | null
+          quota_project_id?: string | null
+          quota_reset_at?: string | null
           quota_window_start: string
-          reached_google: boolean
+          reached_google?: boolean | null
           reservation_id?: string | null
           workspace_id?: string | null
         }
         Update: {
+          charged_estimate?: number
           correlation_id?: string
-          cost_version?: number
+          cost_id?: string | null
+          cost_version?: number | null
           created_at?: string
+          decision?: string
           estimated_units?: number
           id?: string
           idempotency_key?: string
@@ -142,14 +153,22 @@ export type Database = {
           observed_units?: number | null
           outcome?: string
           purpose?: string
-          quota_bucket_id?: string
-          quota_project_id?: string
+          quota_bucket_id?: string | null
+          quota_project_id?: string | null
+          quota_reset_at?: string | null
           quota_window_start?: string
-          reached_google?: boolean
+          reached_google?: boolean | null
           reservation_id?: string | null
           workspace_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: 'api_quota_usage_cost_id_fkey'
+            columns: ['cost_id']
+            isOneToOne: false
+            referencedRelation: 'quota_method_costs'
+            referencedColumns: ['id']
+          },
           {
             foreignKeyName: 'api_quota_usage_quota_bucket_id_fkey'
             columns: ['quota_bucket_id']
@@ -172,11 +191,11 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
-            foreignKeyName: 'api_quota_usage_workspace_id_fkey'
-            columns: ['workspace_id']
+            foreignKeyName: 'quota_attempt_bucket_project'
+            columns: ['quota_bucket_id', 'quota_project_id']
             isOneToOne: false
-            referencedRelation: 'workspaces'
-            referencedColumns: ['id']
+            referencedRelation: 'quota_buckets'
+            referencedColumns: ['id', 'quota_project_id']
           },
         ]
       }
@@ -1959,6 +1978,7 @@ export type Database = {
           method_name: string
           official_source_url: string
           quota_bucket_id: string
+          source_checked_at: string
           version: number
         }
         Insert: {
@@ -1971,6 +1991,7 @@ export type Database = {
           method_name: string
           official_source_url: string
           quota_bucket_id: string
+          source_checked_at?: string
           version: number
         }
         Update: {
@@ -1983,6 +2004,7 @@ export type Database = {
           method_name?: string
           official_source_url?: string
           quota_bucket_id?: string
+          source_checked_at?: string
           version?: number
         }
         Relationships: [
@@ -2001,6 +2023,7 @@ export type Database = {
           created_at: string
           id: string
           last_reconciled_at: string | null
+          limits_verified_at: string | null
           planning_budget: number
           project_identifier: string
           quota_timezone: string
@@ -2011,6 +2034,7 @@ export type Database = {
           created_at?: string
           id?: string
           last_reconciled_at?: string | null
+          limits_verified_at?: string | null
           planning_budget: number
           project_identifier: string
           quota_timezone?: string
@@ -2021,6 +2045,7 @@ export type Database = {
           created_at?: string
           id?: string
           last_reconciled_at?: string | null
+          limits_verified_at?: string | null
           planning_budget?: number
           project_identifier?: string
           quota_timezone?: string
@@ -2032,6 +2057,7 @@ export type Database = {
         Row: {
           actor_user_id: string | null
           app_recorded_units: number
+          correlation_id: string
           created_at: string
           external_observed_units: number
           id: string
@@ -2041,10 +2067,12 @@ export type Database = {
           reporting_window_start: string
           source: string
           variance_units: number
+          workspace_id: string | null
         }
         Insert: {
           actor_user_id?: string | null
           app_recorded_units: number
+          correlation_id?: string
           created_at?: string
           external_observed_units: number
           id?: string
@@ -2054,10 +2082,12 @@ export type Database = {
           reporting_window_start: string
           source: string
           variance_units: number
+          workspace_id?: string | null
         }
         Update: {
           actor_user_id?: string | null
           app_recorded_units?: number
+          correlation_id?: string
           created_at?: string
           external_observed_units?: number
           id?: string
@@ -2067,8 +2097,16 @@ export type Database = {
           reporting_window_start?: string
           source?: string
           variance_units?: number
+          workspace_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: 'quota_reconciliation_bucket_project'
+            columns: ['quota_bucket_id', 'quota_project_id']
+            isOneToOne: false
+            referencedRelation: 'quota_buckets'
+            referencedColumns: ['id', 'quota_project_id']
+          },
           {
             foreignKeyName: 'quota_reconciliation_logs_quota_bucket_id_fkey'
             columns: ['quota_bucket_id']
@@ -2730,6 +2768,7 @@ export type Database = {
           connected_by_user_id: string
           connection_status: string
           created_at: string
+          credential_revision: string
           encrypted_refresh_token: string | null
           encryption_key_version: string | null
           granted_scopes: string[]
@@ -2746,6 +2785,7 @@ export type Database = {
           connected_by_user_id: string
           connection_status?: string
           created_at?: string
+          credential_revision?: string
           encrypted_refresh_token?: string | null
           encryption_key_version?: string | null
           granted_scopes?: string[]
@@ -2762,6 +2802,7 @@ export type Database = {
           connected_by_user_id?: string
           connection_status?: string
           created_at?: string
+          credential_revision?: string
           encrypted_refresh_token?: string | null
           encryption_key_version?: string | null
           granted_scopes?: string[]
@@ -2781,37 +2822,84 @@ export type Database = {
           },
         ]
       }
+      youtube_quota_outcomes: {
+        Row: {
+          attempt_id: string
+          created_at: string
+          http_status: number | null
+          latency_ms: number
+          outcome: string
+          reached_google: boolean | null
+          retry_after_seconds: number | null
+          retryable: boolean
+        }
+        Insert: {
+          attempt_id: string
+          created_at?: string
+          http_status?: number | null
+          latency_ms: number
+          outcome: string
+          reached_google?: boolean | null
+          retry_after_seconds?: number | null
+          retryable: boolean
+        }
+        Update: {
+          attempt_id?: string
+          created_at?: string
+          http_status?: number | null
+          latency_ms?: number
+          outcome?: string
+          reached_google?: boolean | null
+          retry_after_seconds?: number | null
+          retryable?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'youtube_quota_outcomes_attempt_id_fkey'
+            columns: ['attempt_id']
+            isOneToOne: true
+            referencedRelation: 'api_quota_usage'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       youtube_workload_controls: {
         Row: {
           changed_by_user_id: string | null
+          connection_revision: string
           created_at: string
           pause_all: boolean
           pause_monitoring: boolean
           pause_publishing: boolean
           pause_scanning: boolean
           reason: string | null
+          revoke_until: string | null
           updated_at: string
           workspace_id: string
         }
         Insert: {
           changed_by_user_id?: string | null
+          connection_revision?: string
           created_at?: string
           pause_all?: boolean
           pause_monitoring?: boolean
           pause_publishing?: boolean
           pause_scanning?: boolean
           reason?: string | null
+          revoke_until?: string | null
           updated_at?: string
           workspace_id: string
         }
         Update: {
           changed_by_user_id?: string | null
+          connection_revision?: string
           created_at?: string
           pause_all?: boolean
           pause_monitoring?: boolean
           pause_publishing?: boolean
           pause_scanning?: boolean
           reason?: string | null
+          revoke_until?: string | null
           updated_at?: string
           workspace_id?: string
         }
@@ -2846,6 +2934,133 @@ export type Database = {
         Returns: boolean
       }
       log_auth_event: { Args: { p_action: string }; Returns: undefined }
+      phase2a_activate_project: {
+        Args: {
+          p_general: number
+          p_identifier: string
+          p_search: number
+          p_upload: number
+        }
+        Returns: string
+      }
+      phase2a_admit: {
+        Args: {
+          p_actor: string
+          p_correlation: string
+          p_method: string
+          p_preflight_error?: string
+          p_project: string
+          p_purpose: string
+          p_revision: string
+          p_workspace: string
+        }
+        Returns: Json
+      }
+      phase2a_connection_refresh: {
+        Args: {
+          p_actor: string
+          p_avatar: string
+          p_ciphertext: string
+          p_correlation: string
+          p_expires: string
+          p_key_version: string
+          p_reauthorize: boolean
+          p_revision: string
+          p_scopes: string[]
+          p_title: string
+          p_workspace: string
+        }
+        Returns: boolean
+      }
+      phase2a_connection_save: {
+        Args: {
+          p_actor: string
+          p_avatar: string
+          p_channel: string
+          p_ciphertext: string
+          p_correlation: string
+          p_expires: string
+          p_key_version: string
+          p_revision: string
+          p_scopes: string[]
+          p_title: string
+          p_workspace: string
+        }
+        Returns: undefined
+      }
+      phase2a_controls: {
+        Args: {
+          p_actor: string
+          p_all: boolean
+          p_correlation: string
+          p_monitoring: boolean
+          p_publishing: boolean
+          p_scanning: boolean
+          p_workspace: string
+        }
+        Returns: undefined
+      }
+      phase2a_disconnect: {
+        Args: { p_actor: string; p_correlation: string; p_workspace: string }
+        Returns: Json
+      }
+      phase2a_disconnect_finish: {
+        Args: {
+          p_actor: string
+          p_connection: string
+          p_correlation: string
+          p_result: string
+          p_revision: string
+          p_workspace: string
+        }
+        Returns: undefined
+      }
+      phase2a_finish_attempt: {
+        Args: {
+          p_attempt: string
+          p_latency: number
+          p_outcome: string
+          p_retry_after: number
+          p_retryable: boolean
+          p_status: number
+        }
+        Returns: undefined
+      }
+      phase2a_oauth_consume: {
+        Args: { p_hash: string }
+        Returns: {
+          actor_id: string
+          revision: string
+          verifier: string
+          workspace_id: string
+        }[]
+      }
+      phase2a_oauth_start: {
+        Args: {
+          p_actor: string
+          p_correlation: string
+          p_hash: string
+          p_verifier: string
+          p_workspace: string
+        }
+        Returns: undefined
+      }
+      phase2a_reconcile: {
+        Args: {
+          p_actor: string
+          p_bucket: string
+          p_correlation: string
+          p_day: string
+          p_observed: number
+          p_project: string
+          p_workspace: string
+        }
+        Returns: Json
+      }
+      phase2a_status: {
+        Args: { p_actor: string; p_project: string; p_workspace: string }
+        Returns: Json
+      }
       set_workspace_member_role: {
         Args: {
           p_member_user_id: string

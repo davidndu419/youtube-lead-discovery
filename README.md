@@ -1,10 +1,12 @@
 # SignalDesk — YouTube Lead Discovery and Engagement CRM
 
-SignalDesk is a greenfield CRM for discovering potentially relevant people from public YouTube comments and managing policy-aware engagement through YouTube threads. **Phase 1 is implemented:** application authentication, one-owner workspace bootstrap, settings, audit foundations, the dependency-complete database baseline and database-enforced tenant isolation are active. Phase 2 integrations and product workflows remain intentionally unavailable.
+SignalDesk is a CRM for discovering potentially relevant people from public YouTube comments and managing policy-aware engagement through YouTube threads. The current implementation covers application authentication, workspace isolation, and the Phase 2a read-only YouTube connection and quota ledger. Live channel verification requires Google Cloud and Supabase configuration.
 
 The authoritative requirements are in [`docs/technical-specification.md`](docs/technical-specification.md), with delivery sequencing in [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md).
 
 ## Current capabilities
+
+- YouTube Connection lets a workspace owner authorize read-only access and verify the intended channel. The header shows app-measured usage, estimated quota, and pause or hard-stop status.
 
 - React, strict TypeScript and Vite application foundation.
 - Tailwind CSS and accessible Radix-based primitives.
@@ -134,6 +136,20 @@ The wrapper passes an explicit verified project ref on every database command; i
 
 ## Testing and evidence
 
+### Cloud DEV YouTube setup
+
+1. In the intended Google Cloud project, enable the YouTube Data API v3, configure the OAuth consent screen, and add the controlled operator account as a test user if required.
+2. Create a Web application OAuth client. Register the exact redirect URI `https://<dev-ref>.supabase.co/functions/v1/youtube/callback`.
+3. Set the Edge Function secrets in Supabase Cloud DEV. Use `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`, `GOOGLE_CLOUD_PROJECT_ID`, `YOUTUBE_APP_ORIGIN` and `YOUTUBE_REFRESH_TOKEN_ENCRYPTION_KEY`. Use `https://youtube-lead-discovery.vercel.app` as the canonical `YOUTUBE_APP_ORIGIN`. The Edge Function separately allows browser calls from that origin and `http://127.0.0.1:5173`. Both use the same registered Google callback. The encryption secret is a JSON object with `active` naming a version and `keys` mapping versions to independently generated Base64-encoded 32-byte keys. Keep older versions available until credentials are re-encrypted through channel verification or reconnection.
+4. Verify the three actual daily limits in Google Cloud Console. In the verified DEV SQL editor, use the pre-existing versioned function `public.phase2a_activate_project(project_id, general_units, search_calls, upload_calls)` once with those values. The Google project ID must match `GOOGLE_CLOUD_PROJECT_ID`. The migration seeds an inactive reference catalogue. It does not authorize requests until this activation.
+5. Open **YouTube Connection** as the workspace owner, select **Connect YouTube**, complete consent, and compare the displayed ID with the intended channel. Use **Verify channel** for a separate request using the stored refresh token. Each verification should produce one admission in `api_quota_usage` and one linked row in `youtube_quota_outcomes`. Check only safe status and ledger fields during the smoke.
+
+The `youtube` function exposes authenticated actions for connection status, connect, verify, and disconnect. An owner or admin can also submit `controls` with four booleans (`all`, `scanning`, `monitoring`, `publishing`) and `reconcile` with `bucket`, `day` (Pacific `YYYY-MM-DD`) and a nonnegative whole-number `observed` amount from Google Cloud Console. The Connection page exposes the pause-all toggle. The full Quota Guard interface belongs to Phase 2b.
+
+Run `npm run check:youtube-boundary` to verify that the application sources have a single YouTube Data API transport. Cloud database fixture assertions are in `tests/integration/phase2a.sql` and roll back in the same transaction.
+
+Run `deno test --allow-env supabase/functions/youtube/local-flow.fixture.ts` to exercise the real handler with simulated Google and Supabase responses before deployment. For live verification, open the app from each allowlisted origin, sign in as the workspace owner, and connect the intended channel. The Google callback returns to the origin stored in the encrypted authorization state. Check the matching `CONNECTION_VERIFY` admission and linked successful outcome in Cloud DEV for each live round trip.
+
 Run the local quality gate:
 
 ```powershell
@@ -155,7 +171,7 @@ Cloud integration tests verify the URL/ref match, use uniquely prefixed identiti
 4. Run CI, staging smoke tests and the phase-specific acceptance suite.
 5. Later, point Vercel Production to a separate Supabase Cloud PROD project and deploy the immutable frontend bundle and versioned Edge Functions.
 
-Vercel is frontend hosting only; privileged backend behavior remains in Supabase Edge Functions. Production deployment and Phase 2 work are not authorized. OAuth, YouTube, quota, retention and provider verification gates are defined in the roadmap.
+Vercel hosts the frontend, and Supabase Edge Functions handle privileged operations. The roadmap tracks approval for each phase and the separate production deployment gates.
 
 ## Security baseline
 

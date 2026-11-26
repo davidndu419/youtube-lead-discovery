@@ -19,13 +19,14 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "node scripts/run-playwright.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
+    "check:youtube-boundary": "node scripts/check-youtube-boundary.mjs",
     "supabase:projects": "supabase projects list",
     "supabase:migrations:list": "node scripts/run-supabase-dev.mjs migrations:list",
     "supabase:migrations:dry-run": "node scripts/run-supabase-dev.mjs migrations:dry-run",
     "supabase:migrations:deploy": "node scripts/run-supabase-dev.mjs migrations:deploy",
     "supabase:types:generate": "node scripts/run-supabase-dev.mjs types:generate",
     "test:phase1:integration": "node scripts/phase1-cloud-integration.mjs",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build && npm run check:secrets"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build && npm run check:secrets && npm run check:youtube-boundary"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.7",

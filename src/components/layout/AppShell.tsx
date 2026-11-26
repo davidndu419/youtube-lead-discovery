@@ -7,6 +7,7 @@ import { navigationItems } from '@/app/navigation'
 import { Button } from '@/components/ui/Button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useWorkspace } from '@/features/workspace/WorkspaceProvider'
+import { QuotaStatusBanner } from '@/features/youtube/QuotaStatusBanner'
 import { cn } from '@/lib/cn'
 
 function Brand() {
@@ -94,9 +95,7 @@ export function AppShell() {
             <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
               Build status
             </p>
-            <p className="mt-1 text-sm font-semibold text-slate-800">
-              Phase 1 secure workspace
-            </p>
+            <p className="mt-1 text-sm font-semibold text-slate-800">Secure workspace</p>
           </div>
         </div>
       </aside>
@@ -188,6 +187,7 @@ export function AppShell() {
               </details>
             </div>
           </div>
+          <QuotaStatusBanner />
         </header>
 
         <main

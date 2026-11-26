@@ -6,6 +6,10 @@ This file records user-visible behavior, architecture decisions, schema changes,
 
 ### Added
 
+- Phase 2a read-only Google OAuth flow, channel verification, reconnect and disconnect, with a workspace-scoped connection page.
+- Versioned YouTube quota catalogue, Pacific reset, append-only gateway ledger and reconciliation, workload controls, and an estimated quota banner.
+- Gateway architecture guard in CI, OAuth and gateway unit tests, and a rollback-only Cloud DEV database suite.
+
 - Initial project context and documentation governance.
 - Target API/system architecture and logical database schema plan.
 - Mandatory phase-by-phase implementation roadmap.
