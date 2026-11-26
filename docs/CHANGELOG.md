@@ -18,6 +18,10 @@ This file records user-visible behavior, architecture decisions, schema changes,
 - Supabase local configuration, migration convention, Edge Function shared utilities and a Phase 0 health function.
 - ESLint/Prettier, Vitest/Testing Library/axe, Playwright desktop/mobile checks and GitHub Actions CI.
 - Safe `.env.example`, environment parsing, source/bundle secret scans and complete setup/command documentation.
+- Phase 1 email/password sign-up, sign-in, sign-out, session restoration, recovery and password-update routes with safe error mapping.
+- Idempotent one-owner workspace bootstrap, workspace context, protected routing, account menu and database-backed Settings view.
+- Dependency-complete 44-table baseline schema, generated TypeScript database types and shared Edge Function authorization context.
+- Cloud DEV integration coverage for bootstrap, roles, cross-workspace CRUD/RPC denial, audit immutability and service-only tables.
 - Docker-free cloud-first Supabase scripts for hosted project discovery, remote migration listing, dry-run and reviewed deployment.
 - A portable credential-pattern scan enforced by the ordinary CI validation job.
 
@@ -29,6 +33,8 @@ This file records user-visible behavior, architecture decisions, schema changes,
 - Made Supabase Cloud DEV the authoritative development/integration backend and Vercel Preview the preferred frontend integration environment; Vercel Production will later use a separate Supabase Cloud PROD project.
 - Reduced `supabase/config.toml` to hosted API/migration/Edge Runtime settings and removed the local start, stop and database-reset scripts. Every database script now requires an explicit DEV project ref and remote target.
 - Kept privileged backend behavior in Supabase Edge Functions; no Vercel privileged backend, product schema or Phase 1 behavior was added.
+- Applied the Phase 1 schema to the explicitly verified Cloud DEV project; later-phase tables remain dormant and unexposed.
+- Replaced Phase 0 public application routes with an authenticated workspace boundary while retaining honest future placeholders.
 
 ### Security
 
@@ -36,10 +42,14 @@ This file records user-visible behavior, architecture decisions, schema changes,
 - Disabled Supabase automatic table exposure, ignored real environment files, redacted secret-shaped log fields and verified zero detected secret patterns in source and the production bundle.
 - `npm audit` reports zero known vulnerabilities.
 - Documented browser-safe variables separately from server-only secret names and prevented remote migration scripts from running without a verified Cloud DEV project ref.
+- Enabled RLS on every baseline table, limited browser privileges to the active domain, and left credential/quota/worker tables default-deny.
+- Added fixed-search-path membership/capability/bootstrap functions, last-owner protection, restricted role-change RPC and append-only audit/ledger triggers.
+- Preserved audit actor/workspace identifiers without cascading foreign keys so account deletion cannot rewrite immutable history.
 
 ### Known limitations
 
-- The authenticated Supabase profile does not expose an intended Cloud DEV project for this repository, and `SUPABASE_DEV_PROJECT_REF` is unset. Remote migration list/dry-run checks therefore remain pending; Phase 0 is not yet formally complete.
+- Supabase Auth email delivery, confirmation and recovery-link receipt depend on hosted SMTP/template/redirect configuration; Phase 1 validates browser states and recovery-session behavior but does not claim a controlled external inbox receipt test.
+- The production bundle emits a Vite chunk-size warning (approximately 733 kB minified, 216 kB gzip); route-level code splitting is a future performance improvement, not a Phase 1 correctness blocker.
 - ESLint 9 is pinned because the current `eslint-plugin-jsx-a11y` peer range does not yet accept ESLint 10; npm warns that this compatibility line is no longer supported. Re-evaluate when the accessibility plugin supports ESLint 10.
 - Playwright's optional downloaded headless shell encountered CDN/DNS failures. The passing E2E suite uses the installed stable Chrome channel.
 

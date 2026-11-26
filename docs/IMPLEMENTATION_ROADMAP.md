@@ -16,7 +16,7 @@ The 2026-11-19 architecture approval closes the pre-code gates. The modular-mono
 
 ## Phase 0 — Greenfield foundation
 
-**Status (2026-11-19):** implementation and ordinary validation are complete. Supabase Cloud DEV replaces the local container runtime as the authoritative development/integration backend, but the intended DEV project is not visible to the authenticated CLI profile, so explicit-remote migration list/dry-run evidence is pending. Phase 1 remains unauthorized and has not started.
+**Status (2026-11-26):** complete. The intended Cloud DEV project is verified, explicit-remote migration list/dry-run/deployment succeeds, and Phase 1 has been implemented without restoring any local container dependency.
 
 ### Objective
 
@@ -73,6 +73,8 @@ Create a reproducible React/Supabase foundation, engineering standards, applicat
 Foundation, standards, shell, documentation and CI are reproducible; Phase 1 work is explicitly planned. Authentication/workspace behavior is not claimed complete until Phase 1.
 
 ## Phase 1 — Workspace and authentication
+
+**Status (2026-11-26):** implemented and validated on Supabase Cloud DEV. Authentication UI/session behavior, idempotent workspace bootstrap, active-domain RLS, dormant baseline tables, generated types, shared server authorization and isolated cross-workspace/RPC tests are complete. Hosted email delivery itself requires the deployment's Supabase Auth SMTP/redirect configuration and was tested through UI states rather than receipt of a real email.
 
 ### Objective
 

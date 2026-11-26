@@ -37,6 +37,12 @@ Pin exact package/runtime versions in Phase 0 after compatibility verification. 
 
 The browser foundation now uses React 19, Vite 8, strict TypeScript 6, Tailwind CSS 4, React Router 7, TanStack Query 5, React Hook Form 7, Zod 4 and Radix primitives, locked by `package-lock.json`. Supabase CLI structure targets Cloud DEV explicitly and a dependency-free health Edge Function is present; no application API, Auth flow or provider integration has been implemented. Vitest/Testing Library and Playwright cover the shell, semantic accessibility and desktop/mobile navigation.
 
+### Phase 1 implementation note
+
+The browser now has Supabase Auth sign-up/sign-in/sign-out, session restoration/refresh, recovery/update routes, a protected boundary, workspace context, centralized capabilities, account menu and a database-backed Settings view. An Auth user trigger transactionally creates the initial workspace, owner membership, safe settings and audit facts; `ensure_user_workspace()` safely resolves pre-existing users and retries.
+
+RLS/default privileges expose only the active Phase 1 domain. Dormant future tables, encrypted credential columns, quota configuration and worker coordination have no browser grants or policies. Shared Edge Function authorization validates the bearer session, derives `user_id`, resolves membership/role through RLS, checks a centralized capability, rejects client-provided role claims and attaches correlation IDs.
+
 ## Proposed repository structure
 
 ```text

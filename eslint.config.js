@@ -19,6 +19,7 @@ export default tseslint.config(
       'test-results',
       'supabase/.temp',
       'supabase/functions',
+      'src/types/database.generated.ts',
       'eslint.config.js',
     ],
   },

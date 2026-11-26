@@ -1,10 +1,12 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { Menu, X } from 'lucide-react'
+import { LogOut, Menu, UserRound, X } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 
 import { navigationItems } from '@/app/navigation'
 import { Button } from '@/components/ui/Button'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { useWorkspace } from '@/features/workspace/WorkspaceProvider'
 import { cn } from '@/lib/cn'
 
 function Brand() {
@@ -58,6 +60,18 @@ export function AppShell() {
   const location = useLocation()
   const currentItem =
     navigationItems.find((item) => item.path === location.pathname) ?? navigationItems[0]
+  const auth = useAuth()
+  const workspace = useWorkspace()
+  const [signOutError, setSignOutError] = useState<string>()
+
+  async function signOut() {
+    setSignOutError(undefined)
+    try {
+      await auth.signOut()
+    } catch {
+      setSignOutError('Sign out could not be completed. Please retry.')
+    }
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-950">
@@ -81,7 +95,7 @@ export function AppShell() {
               Build status
             </p>
             <p className="mt-1 text-sm font-semibold text-slate-800">
-              Phase 0 foundation
+              Phase 1 secure workspace
             </p>
           </div>
         </div>
@@ -134,12 +148,44 @@ export function AppShell() {
                   {currentItem?.label ?? 'SignalDesk'}
                 </p>
                 <p className="hidden truncate text-xs text-slate-500 sm:block">
-                  Phase 0 foundation
+                  Authenticated workspace
                 </p>
               </div>
             </div>
-            <div className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600">
-              No workspace connected
+            <div className="flex items-center gap-2">
+              <div className="hidden max-w-48 truncate rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 sm:block">
+                {workspace.workspace?.name ?? 'Workspace'} · {workspace.role ?? 'member'}
+              </div>
+              <details className="relative">
+                <summary
+                  aria-label="Open account menu"
+                  className="grid size-10 cursor-pointer list-none place-items-center rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none"
+                >
+                  <UserRound aria-hidden="true" className="size-4.5" />
+                </summary>
+                <div className="absolute top-12 right-0 z-30 w-72 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
+                  <p className="truncate text-sm font-semibold text-slate-950">
+                    {auth.user?.email ?? 'Signed-in user'}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {workspace.workspace?.name} · {workspace.role}
+                  </p>
+                  {signOutError ? (
+                    <p className="mt-2 text-xs text-red-700" role="alert">
+                      {signOutError}
+                    </p>
+                  ) : null}
+                  <Button
+                    className="mt-3 w-full"
+                    onClick={() => void signOut()}
+                    size="compact"
+                    variant="secondary"
+                  >
+                    <LogOut aria-hidden="true" className="size-4" />
+                    Sign out
+                  </Button>
+                </div>
+              </details>
             </div>
           </div>
         </header>

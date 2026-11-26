@@ -1,36 +1,34 @@
 import { expect, test } from '@playwright/test'
 
-test('shell exposes the complete planned navigation', async ({ page, isMobile }) => {
-  await page.goto('/')
+test('a protected route redirects a logged-out visitor to sign-in', async ({ page }) => {
+  await page.goto('/campaigns')
 
-  await expect(
-    page.getByRole('heading', { name: /a reliable base for youtube lead discovery/i }),
-  ).toBeVisible()
-
-  if (isMobile) {
-    await page.getByRole('button', { name: 'Open navigation menu' }).click()
-  }
-
-  await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Quota Guard' })).toBeVisible()
+  await expect(page).toHaveURL(/\/sign-in$/)
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
 })
 
-test('shell reaches an honest placeholder route', async ({ page, isMobile }) => {
-  await page.goto('/')
+test('sign-up and recovery routes expose real validated forms', async ({ page }) => {
+  await page.goto('/sign-up')
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
 
-  if (isMobile) {
-    await page.getByRole('button', { name: 'Open navigation menu' }).click()
-    await expect(
-      page.getByRole('dialog', { name: 'Application navigation' }),
-    ).toBeVisible()
-    await page.getByRole('dialog').getByRole('link', { name: 'Campaigns' }).click()
-  } else {
-    await page
-      .getByRole('navigation', { name: 'Primary navigation' })
-      .getByRole('link', { name: 'Campaigns' })
-      .click()
-  }
+  await page.getByLabel('Your name').fill('A')
+  await page.getByLabel('Email address').fill('not-an-email')
+  await page.getByLabel('Password', { exact: true }).fill('short')
+  await page.getByLabel('Confirm password').fill('different')
+  await page.getByRole('button', { name: 'Create account' }).click()
 
-  await expect(page.getByRole('heading', { name: 'Campaigns' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Not implemented yet' })).toBeVisible()
+  await expect(page.getByText('Enter a valid email address.')).toBeVisible()
+  await expect(page.getByText('Passwords do not match.')).toBeVisible()
+
+  await page.goto('/forgot-password')
+  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible()
+})
+
+test('an invalid reset session provides a safe recovery action', async ({ page }) => {
+  await page.goto('/reset-password')
+  await expect(
+    page.getByRole('heading', { name: 'Recovery link unavailable' }),
+  ).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Request a new link' })).toBeVisible()
 })

@@ -134,9 +134,13 @@ The specification simultaneously requires the complete planned schema “from th
 
 Suggested sequence: extensions/enums; workspace/auth; settings/audit; connection; quota; campaign/jobs; people/comments/engagement; publishing/monitoring/conversations/notifications; AI/translation; retention; RLS/functions/indexes; verified seed configuration.
 
-### Phase 0 migration status
+### Phase 1 migration status
 
-Supabase CLI configuration, a timestamp naming convention, safe empty seed file and migration documentation are established. No product table or business migration exists, as intended. The source-controlled hosted configuration disables automatic exposure of new tables. Supabase Cloud DEV is authoritative; migration list and dry-run commands require an explicit remote DEV project ref, and integration tests must be isolated and non-destructive. The intended DEV project is not currently visible to the authenticated CLI profile, so those read-only checks remain pending. Phase 1 schema work remains unauthorized.
+Phase 1 is applied to the explicit Supabase Cloud DEV project through seven immutable migrations: active identity/settings/audit, the dependency-complete dormant baseline, RLS/privileges, service-role privileges, Auth-cleanup trigger compatibility, service-role owner-guard compatibility and immutable audit identifiers. The result is 44 public tables with RLS enabled. Only `workspaces`, `user_profiles`, `workspace_members`, `app_settings` and privileged `audit_logs` reads have browser grants/policies; later-phase and credential/worker/quota tables are default-deny.
+
+Bootstrap uses an `auth.users` trigger plus retry-safe `ensure_user_workspace()`. A unique `user_profiles.initial_workspace_id`, an advisory transaction lock, membership uniqueness and one settings primary key make retries idempotent. Audit actor/workspace UUIDs deliberately remain immutable identifiers without cascading foreign keys, so deletion cannot rewrite history. Auth/account deletion must remove service-authorized memberships/profile context before deleting the Auth identity; the full user-facing deletion workflow remains Phase 9.
+
+Cloud DEV integration creates two owners/workspaces plus admin/member fixtures, exercises anonymous and cross-workspace SELECT/INSERT/UPDATE/DELETE and direct RPC abuse, verifies bootstrap cardinality, role capabilities, audit immutability and service-only denial, then cleans all prefixed fixtures in dependency order.
 
 ## Retention classification
 

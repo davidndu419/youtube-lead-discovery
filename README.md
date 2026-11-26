@@ -1,6 +1,6 @@
 # SignalDesk — YouTube Lead Discovery and Engagement CRM
 
-SignalDesk is a greenfield CRM for discovering potentially relevant people from public YouTube comments and managing policy-aware engagement through YouTube threads. The repository is currently at **Phase 0: foundation only**. Product workflows, authentication, YouTube integrations and business data are intentionally not implemented.
+SignalDesk is a greenfield CRM for discovering potentially relevant people from public YouTube comments and managing policy-aware engagement through YouTube threads. **Phase 1 is implemented:** application authentication, one-owner workspace bootstrap, settings, audit foundations, the dependency-complete database baseline and database-enforced tenant isolation are active. Phase 2 integrations and product workflows remain intentionally unavailable.
 
 The authoritative requirements are in [`docs/technical-specification.md`](docs/technical-specification.md), with delivery sequencing in [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md).
 
@@ -15,6 +15,11 @@ The authoritative requirements are in [`docs/technical-specification.md`](docs/t
 - Structured errors, correlation-ready JSON logging and secret-shaped field redaction.
 - ESLint, Prettier, Vitest, Testing Library and Playwright foundations.
 - CI checks for formatting, linting, type checking, tests and production build.
+- Supabase email/password authentication, recovery and session restoration.
+- Idempotent workspace, owner membership and safe settings bootstrap.
+- Protected routes, centralized role capabilities and a database-backed Settings view.
+- Complete dormant baseline schema with RLS everywhere and service-only defaults.
+- Generated Cloud DEV database types and shared Edge Function authorization context.
 
 ## Prerequisites
 
@@ -35,7 +40,7 @@ npm run dev
 
 Open `http://127.0.0.1:5173`.
 
-The Phase 0 shell does not require a live Supabase client connection. Supabase Cloud DEV is the authoritative development and integration backend; Docker, Podman, local PostgreSQL and a local Supabase runtime are not required. Replace only the public placeholder values in `.env.local`; never commit that file.
+Phase 1 requires the browser-safe Cloud DEV URL and publishable key. Supabase Cloud DEV is the authoritative development and integration backend; Docker, Podman, local PostgreSQL and a local Supabase runtime are not required. Replace only browser-safe values in `.env.local`; never commit that file. Configure the deployed application origin plus `/reset-password` and `/sign-in` callbacks in Supabase Auth redirect settings.
 
 ## Environment variables
 
@@ -47,6 +52,8 @@ The Phase 0 shell does not require a live Supabase client connection. Supabase C
 | `VITE_APP_VERSION`       | Browser-safe | Build/release identifier.                                 |
 
 Privileged values such as service-role keys, OAuth client secrets, refresh tokens and provider API keys must never use the `VITE_` prefix. Later phases store them only in Supabase or hosting server-side secret stores.
+
+Hosted Phase 1 tests can accept optional server-only `SUPABASE_SERVICE_ROLE_KEY` and `PHASE1_TEST_USER_PASSWORD` values. The runner otherwise obtains a transient test key from the authenticated CLI and generates an isolated password; neither value is written to the repository or browser bundle.
 
 For Supabase CLI work, set `SUPABASE_DEV_PROJECT_REF` in the current shell to the verified Cloud DEV project ref. This non-browser variable selects the target; it is not read by Vite. CLI authentication uses the Supabase CLI's authenticated profile or a securely supplied `SUPABASE_ACCESS_TOKEN`.
 
@@ -68,6 +75,8 @@ For Supabase CLI work, set `SUPABASE_DEV_PROJECT_REF` in the current shell to th
 | `npm run supabase:migrations:list`    | Compare versioned migrations with the explicitly targeted DEV project.             |
 | `npm run supabase:migrations:dry-run` | Preview pending migrations against the explicit DEV project without applying them. |
 | `npm run supabase:migrations:deploy`  | Apply reviewed migrations to the explicit DEV project after approval.              |
+| `npm run supabase:types:generate`     | Generate TypeScript database types from the explicit DEV project.                  |
+| `npm run test:phase1:integration`     | Run isolated bootstrap/RLS/RPC/audit tests against explicit Cloud DEV.             |
 
 Install Playwright's Chromium browser once before the first E2E run:
 
@@ -108,7 +117,7 @@ tests/e2e/               Playwright browser tests
 
 ## Database and migration workflow
 
-Migration names follow `YYYYMMDDHHMMSS_short_snake_case_description.sql`. Phase 0 deliberately has no product tables. Phase 1 owns the approved baseline schema, Auth/workspace behavior and RLS.
+Migration names follow `YYYYMMDDHHMMSS_short_snake_case_description.sql`. Phase 1 owns the active workspace/auth/settings/audit domain, dormant later-phase storage, RLS/privileges and forward repair history.
 
 Migrations are versioned in `supabase/migrations`. Identify the intended DEV project and set the target explicitly before any database command:
 
@@ -117,9 +126,11 @@ npm run supabase:projects
 $env:SUPABASE_DEV_PROJECT_REF = '<verified-dev-project-ref>'
 npm run supabase:migrations:list
 npm run supabase:migrations:dry-run
+npm run supabase:migrations:deploy
+npm run supabase:types:generate
 ```
 
-The wrapper passes `--remote=<verified-dev-project-ref>` on every database command; it never falls back to a local database. `supabase:migrations:deploy` is a hosted mutation and deliberately does not add `--yes`: review the exact target, pending SQL and recovery plan before confirming. Never modify or squash a migration already applied to a shared environment. Use a forward repair migration and update `docs/DATABASE_SCHEMA.md` in the same change.
+The wrapper passes an explicit verified project ref on every database command; it never falls back to a local database. Deployment supplies non-interactive CLI confirmation only after the target and dry-run are reviewed. Never modify or squash a migration already applied to a shared environment. Use a forward repair migration and update `docs/DATABASE_SCHEMA.md` in the same change.
 
 ## Testing and evidence
 
@@ -128,11 +139,13 @@ Run the local quality gate:
 ```powershell
 npm run check
 npm run test:e2e
+$env:SUPABASE_DEV_PROJECT_REF = '<verified-dev-project-ref>'
+npm run test:phase1:integration
 ```
 
 Record exact outcomes, failures and environment limitations in [`docs/TESTING_LOG.md`](docs/TESTING_LOG.md). A successful build is not evidence that a later product phase exists.
 
-Cloud integration tests use isolated, non-destructive data in Supabase Cloud DEV. They must not target production and remain separate from ordinary PR validation.
+Cloud integration tests verify the URL/ref match, use uniquely prefixed identities, and clean memberships, profile context, Auth users and workspaces. They remain separate from ordinary PR validation.
 
 ## Deployment outline
 
@@ -142,7 +155,7 @@ Cloud integration tests use isolated, non-destructive data in Supabase Cloud DEV
 4. Run CI, staging smoke tests and the phase-specific acceptance suite.
 5. Later, point Vercel Production to a separate Supabase Cloud PROD project and deploy the immutable frontend bundle and versioned Edge Functions.
 
-Vercel is frontend hosting only; privileged backend behavior remains in Supabase Edge Functions. Production deployment is not authorized in Phase 0. OAuth, YouTube, quota, retention and provider verification gates are defined in the roadmap.
+Vercel is frontend hosting only; privileged backend behavior remains in Supabase Edge Functions. Production deployment and Phase 2 work are not authorized. OAuth, YouTube, quota, retention and provider verification gates are defined in the roadmap.
 
 ## Security baseline
 
@@ -150,7 +163,7 @@ Vercel is frontend hosting only; privileged backend behavior remains in Supabase
 - Browser bundles receive no privileged secrets.
 - Structured loggers redact token-, password-, secret- and API-key-shaped fields.
 - Comment/user text will be rendered as plain text in later phases.
-- All future workspace data must be protected by database RLS and server membership checks.
+- RLS is enabled on every baseline table; only the active Phase 1 domain has browser grants and policies.
+- Credential, quota-project and worker-coordination tables are service-only by default.
+- Audit history and future ledgers are append-only; last-owner removal is database-protected.
 - Dependabot/security findings and secret-scan failures must be resolved before release.
-#   y o u t u b e - l e a d - d i s c o v e r y  
- 

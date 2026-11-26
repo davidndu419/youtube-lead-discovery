@@ -14,7 +14,7 @@ Deno.serve((request) => {
       data: {
         service: 'youtube-lead-discovery-api',
         status: 'ok',
-        phase: 0,
+        phase: 1,
       },
       correlationId,
     },

@@ -10,9 +10,9 @@ The authoritative product source is `docs/technical-specification.md`. If implem
 
 ## Current delivery status
 
-Phase 0 foundation implementation was completed on 2026-11-19: the React/Vite shell, planned routes, responsive navigation, design primitives, query/form/validation foundations, cloud-first Supabase structure, Edge Function foundations, quality tooling, browser tests and CI are present. Application-level Phase 1 work has not started.
+Phase 1 was implemented on 2026-11-26 on top of the Phase 0 foundation. Email/password application authentication, session restoration/refresh, password recovery/update UI, idempotent one-owner workspace bootstrap, settings, audit foundations, protected routes, role capabilities, shared server authorization, the dependency-complete baseline schema and database-enforced workspace isolation are present. Phase 2a has not started.
 
-The approved cloud-first adjustment makes Supabase Cloud DEV the authoritative development/integration backend. Docker, Podman, local PostgreSQL and a local Supabase runtime are not prerequisites. Code/security gates pass, but the intended DEV project is not visible in the authenticated Supabase profile, so explicit-remote migration list/dry-run evidence remains pending. See `TESTING_LOG.md`; Phase 1 remains unauthorized.
+The approved cloud-first adjustment makes Supabase Cloud DEV project `youtube lead discovery` the authoritative development/integration backend. Docker, Podman, local PostgreSQL and a local Supabase runtime are not prerequisites. All Phase 1 migrations are applied through the explicit-target wrapper, generated types are current, and isolated two-workspace adversarial tests pass. See `TESTING_LOG.md` for the target evidence and known hosted Auth-email limitation.
 
 ## Approved architecture baseline
 

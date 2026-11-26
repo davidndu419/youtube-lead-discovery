@@ -1,5 +1,6 @@
 export type ErrorCategory =
   | 'VALIDATION'
+  | 'AUTHENTICATION'
   | 'AUTHORIZATION'
   | 'NOT_FOUND'
   | 'CONFLICT'
