@@ -148,6 +148,12 @@ Migration `20261126130000_phase2a_youtube_oauth_quota.sql` adds private, expirin
 
 Forward migration `20261126130100_phase2a_link_quota_outcomes.sql` makes the gateway's returned attempt UUID the primary key of the admission and rejects outcomes that reference an unknown or blocked attempt. Duplicate completion requests preserve the first recorded outcome.
 
+### Phase 2b additions
+
+Migration `20261213120000_phase2b_scan_engine.sql` activates the service-only scan and quota-reservation engine across `campaign_videos`, `scan_jobs`, `scan_job_events`, `quota_reservations`, `comments`, `api_quota_usage`, and `retention_policies`. It adds nullable `campaign_id` for standalone DEV scans, `scan_workspace_active_video` partial unique index preventing overlapping active/deferred scans for the same `(workspace_id, youtube_video_id)`, reservation holds (`private.yt_holds`) counted inside `private.yt_meter`, atomic `phase2b_*` RPCs (`phase2b_queue`, `phase2b_claim`, `phase2b_reserve`, `phase2b_admit`, `phase2b_video`, `phase2b_page`, `phase2b_failure`, `phase2b_cancel`, `phase2b_control`, `phase2b_guard`, `phase2b_tick`), a `pg_cron` (`* * * * *`) + `pg_net` single-use ticket dispatcher (`private.scan_ticks` / `private.scan_tick()`), and 22 `phase2b-v1` field-level `retention_policies` rows (18 `REFRESH` within 29 days / delete within 30 days; 4 `DELETE` within 30 days).
+
+Forward migration `20261213121000_phase2b_scan_diagnostics.sql` adds lease- and revision-guarded `phase2b_scan_credential` and expands `phase2b_guard` to surface `blocked` (rejected `api_quota_usage` attempts and `DEFERRED` `scan_job_events`). All `phase2b_*` and `private.*` objects remain revoked from `public`, `anon`, and `authenticated`.
+
 ## Retention classification
 
 Every YouTube-derived row carries fetched/refreshed timestamps and source status either directly or through a required source entity. Before production, create a field-level matrix classifying raw API data, mutable profile/video/comment metadata, application-generated workflow facts and audit facts. Attach a verified policy version and action (`refresh`, `delete`, `redact`, or allowed derived retention). The daily job operates from this matrix, not a blanket “30 days” assumption.

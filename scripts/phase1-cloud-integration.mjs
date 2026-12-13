@@ -335,6 +335,17 @@ try {
   })
   assert.ok(lastOwnerRemoval.error)
 
+  if (process.argv.includes('--quota-guard')) {
+    const { checkHostedGuard } = await import('./phase2b-hosted-guard.mjs')
+    await checkHostedGuard({
+      owner: ownerA,
+      other: ownerB,
+      admin: adminFixture,
+      member: memberFixture,
+      password: testPassword,
+    })
+  }
+
   console.info(`Phase 1 Cloud DEV integration passed with isolated fixture ${runId}.`)
 } finally {
   await cleanup()

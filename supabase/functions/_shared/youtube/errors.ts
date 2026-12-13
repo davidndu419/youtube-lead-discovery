@@ -1,4 +1,25 @@
 const errors = {
+  VIDEO_UNAVAILABLE: [
+    404,
+    'PROVIDER',
+    false,
+    'The video is unavailable.',
+    'Check the video URL and its visibility.',
+  ],
+  COMMENTS_DISABLED: [
+    403,
+    'PROVIDER',
+    false,
+    'Comments are disabled on this video.',
+    'Choose a video with public comments.',
+  ],
+  INVALID_PAGE_TOKEN: [
+    409,
+    'PROVIDER',
+    true,
+    'The saved page token expired.',
+    'Resume from recent comments.',
+  ],
   OAUTH_STATE_INVALID: [
     400,
     'VALIDATION',
@@ -193,6 +214,7 @@ const errors = {
 export type YouTubeErrorCode = keyof typeof errors
 
 export class YouTubeError extends Error {
+  retryAfter: number | null = null
   readonly status: number
   readonly category: (typeof errors)[YouTubeErrorCode][1]
   readonly retryable: boolean

@@ -30,6 +30,7 @@ export type Database = {
           success: boolean
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           campaign_id?: string | null
           comment_id?: string | null
@@ -117,6 +118,7 @@ export type Database = {
           reservation_id: string | null
           workspace_id: string | null
         }
+        ComputedFields: never
         Insert: {
           charged_estimate?: number
           correlation_id?: string
@@ -218,6 +220,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           ai_fallback_provider?: string | null
           ai_mode_default?: string
@@ -271,18 +274,19 @@ export type Database = {
           correlation_id: string
           created_at: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           target_id: string | null
           target_type: string
           workspace_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_user_id?: string | null
           correlation_id?: string
           created_at?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           target_id?: string | null
           target_type: string
           workspace_id?: string | null
@@ -293,7 +297,7 @@ export type Database = {
           correlation_id?: string
           created_at?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           target_id?: string | null
           target_type?: string
           workspace_id?: string | null
@@ -312,13 +316,14 @@ export type Database = {
           keyword_profile_version_id: string | null
           manual_score: number | null
           manual_score_explanation: Json | null
-          matched_keywords: Json
+          matched_keywords: NonNullable<Json>
           person_id: string | null
           processing_status: string
           rule_set_id: string | null
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           ai_classification?: string | null
           ai_reason?: string | null
@@ -330,7 +335,7 @@ export type Database = {
           keyword_profile_version_id?: string | null
           manual_score?: number | null
           manual_score_explanation?: Json | null
-          matched_keywords?: Json
+          matched_keywords?: NonNullable<Json>
           person_id?: string | null
           processing_status?: string
           rule_set_id?: string | null
@@ -348,7 +353,7 @@ export type Database = {
           keyword_profile_version_id?: string | null
           manual_score?: number | null
           manual_score_explanation?: Json | null
-          matched_keywords?: Json
+          matched_keywords?: NonNullable<Json>
           person_id?: string | null
           processing_status?: string
           rule_set_id?: string | null
@@ -415,6 +420,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           campaign_engagement_status?: string
           campaign_id: string
@@ -469,10 +475,11 @@ export type Database = {
       }
       campaign_videos: {
         Row: {
-          campaign_id: string
+          campaign_id: string | null
           comments_fetched: number
           created_at: string
           current_scan_job_id: string | null
+          cursor_saved_at: string | null
           id: string
           initial_scan_completed: boolean
           last_error_code: string | null
@@ -480,10 +487,12 @@ export type Database = {
           last_scan_at: string | null
           last_successful_scan_at: string | null
           new_comments_inserted: number
+          newest_comment_at: string | null
           next_page_token: string | null
           next_scan_at: string | null
           pages_fetched: number
           published_at: string | null
+          scan_cursor: NonNullable<Json>
           scan_lease_expires_at: string | null
           scan_status: string
           source_data_fetched_at: string | null
@@ -499,11 +508,13 @@ export type Database = {
           workspace_id: string
           youtube_video_id: string
         }
+        ComputedFields: never
         Insert: {
-          campaign_id: string
+          campaign_id?: string | null
           comments_fetched?: number
           created_at?: string
           current_scan_job_id?: string | null
+          cursor_saved_at?: string | null
           id?: string
           initial_scan_completed?: boolean
           last_error_code?: string | null
@@ -511,10 +522,12 @@ export type Database = {
           last_scan_at?: string | null
           last_successful_scan_at?: string | null
           new_comments_inserted?: number
+          newest_comment_at?: string | null
           next_page_token?: string | null
           next_scan_at?: string | null
           pages_fetched?: number
           published_at?: string | null
+          scan_cursor?: NonNullable<Json>
           scan_lease_expires_at?: string | null
           scan_status?: string
           source_data_fetched_at?: string | null
@@ -531,10 +544,11 @@ export type Database = {
           youtube_video_id: string
         }
         Update: {
-          campaign_id?: string
+          campaign_id?: string | null
           comments_fetched?: number
           created_at?: string
           current_scan_job_id?: string | null
+          cursor_saved_at?: string | null
           id?: string
           initial_scan_completed?: boolean
           last_error_code?: string | null
@@ -542,10 +556,12 @@ export type Database = {
           last_scan_at?: string | null
           last_successful_scan_at?: string | null
           new_comments_inserted?: number
+          newest_comment_at?: string | null
           next_page_token?: string | null
           next_scan_at?: string | null
           pages_fetched?: number
           published_at?: string | null
+          scan_cursor?: NonNullable<Json>
           scan_lease_expires_at?: string | null
           scan_status?: string
           source_data_fetched_at?: string | null
@@ -617,6 +633,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           auto_fallback_enabled?: boolean
           completed_at?: string | null
@@ -735,6 +752,7 @@ export type Database = {
           youtube_thread_id: string
           youtube_video_id: string
         }
+        ComputedFields: never
         Insert: {
           author_channel_id?: string | null
           author_display_name?: string | null
@@ -820,6 +838,7 @@ export type Database = {
           workspace_id: string
           youtube_comment_id: string
         }
+        ComputedFields: never
         Insert: {
           author_channel_id?: string | null
           author_person_id?: string | null
@@ -899,6 +918,7 @@ export type Database = {
           workspace_id: string
           youtube_thread_id: string
         }
+        ComputedFields: never
         Insert: {
           activated_at: string
           campaign_comment_id: string
@@ -972,7 +992,7 @@ export type Database = {
       deletion_requests: {
         Row: {
           completed_at: string | null
-          completion_metadata: Json
+          completion_metadata: NonNullable<Json>
           created_at: string
           id: string
           request_scope: string
@@ -983,9 +1003,10 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
-          completion_metadata?: Json
+          completion_metadata?: NonNullable<Json>
           created_at?: string
           id?: string
           request_scope: string
@@ -998,7 +1019,7 @@ export type Database = {
         }
         Update: {
           completed_at?: string | null
-          completion_metadata?: Json
+          completion_metadata?: NonNullable<Json>
           created_at?: string
           id?: string
           request_scope?: string
@@ -1024,17 +1045,18 @@ export type Database = {
           created_at: string
           created_by: string
           id: string
-          match_configuration: Json
+          match_configuration: NonNullable<Json>
           profile_id: string
           supported_languages: string[]
           version_number: number
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
           id?: string
-          match_configuration?: Json
+          match_configuration?: NonNullable<Json>
           profile_id: string
           supported_languages?: string[]
           version_number: number
@@ -1044,7 +1066,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           id?: string
-          match_configuration?: Json
+          match_configuration?: NonNullable<Json>
           profile_id?: string
           supported_languages?: string[]
           version_number?: number
@@ -1079,6 +1101,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -1133,6 +1156,7 @@ export type Database = {
           weight: number
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           case_sensitive?: boolean
           created_at?: string
@@ -1190,18 +1214,19 @@ export type Database = {
           created_at: string
           created_by: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           name: string
           status: string
           threshold: number
           version_number: number
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           name: string
           status?: string
           threshold?: number
@@ -1212,7 +1237,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           name?: string
           status?: string
           threshold?: number
@@ -1231,7 +1256,7 @@ export type Database = {
       }
       manual_rules: {
         Row: {
-          configuration: Json
+          configuration: NonNullable<Json>
           created_at: string
           explanation_template: string | null
           id: string
@@ -1241,8 +1266,9 @@ export type Database = {
           weight: number
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
-          configuration?: Json
+          configuration?: NonNullable<Json>
           created_at?: string
           explanation_template?: string | null
           id?: string
@@ -1253,7 +1279,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
-          configuration?: Json
+          configuration?: NonNullable<Json>
           created_at?: string
           explanation_template?: string | null
           id?: string
@@ -1293,6 +1319,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           conversation_id: string
           created_at?: string
@@ -1337,7 +1364,7 @@ export type Database = {
       monitor_jobs: {
         Row: {
           attempt_count: number
-          checkpoint: Json
+          checkpoint: NonNullable<Json>
           created_at: string
           id: string
           idempotency_key: string
@@ -1351,9 +1378,10 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           attempt_count?: number
-          checkpoint?: Json
+          checkpoint?: NonNullable<Json>
           created_at?: string
           id?: string
           idempotency_key: string
@@ -1369,7 +1397,7 @@ export type Database = {
         }
         Update: {
           attempt_count?: number
-          checkpoint?: Json
+          checkpoint?: NonNullable<Json>
           created_at?: string
           id?: string
           idempotency_key?: string
@@ -1420,6 +1448,7 @@ export type Database = {
           workspace_id: string
           youtube_video_id: string
         }
+        ComputedFields: never
         Insert: {
           campaign_id: string
           created_at?: string
@@ -1510,6 +1539,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           attempt_count?: number
           channel: string
@@ -1564,6 +1594,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_type: string
@@ -1610,6 +1641,7 @@ export type Database = {
           workspace_id: string
           youtube_comment_id: string | null
         }
+        ComputedFields: never
         Insert: {
           body: string
           campaign_id?: string | null
@@ -1692,6 +1724,7 @@ export type Database = {
           youtube_channel_id: string
           youtube_handle: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           channel_published_at?: string | null
@@ -1755,6 +1788,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           campaign_comment_id: string
           created_at?: string
@@ -1810,6 +1844,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           auth_ciphertext: string
           created_at?: string
@@ -1860,6 +1895,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           allocated_units: number
@@ -1931,6 +1967,7 @@ export type Database = {
           source_checked_at: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           bucket_key: string
           configured_limit: number
@@ -1981,6 +2018,7 @@ export type Database = {
           source_checked_at: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           call_count_units?: number
           created_at?: string
@@ -2029,6 +2067,7 @@ export type Database = {
           quota_timezone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -2069,6 +2108,7 @@ export type Database = {
           variance_units: number
           workspace_id: string | null
         }
+        ComputedFields: never
         Insert: {
           actor_user_id?: string | null
           app_recorded_units: number
@@ -2126,12 +2166,15 @@ export type Database = {
       quota_reservations: {
         Row: {
           consumed_units: number
+          correlation_id: string
           created_at: string
           expires_at: string
           id: string
           job_id: string | null
+          purpose: string
           quota_bucket_id: string
           quota_project_id: string
+          release_reason: string | null
           released_units: number
           reservation_key: string
           reserved_units: number
@@ -2139,14 +2182,18 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           consumed_units?: number
+          correlation_id?: string
           created_at?: string
           expires_at: string
           id?: string
           job_id?: string | null
+          purpose?: string
           quota_bucket_id: string
           quota_project_id: string
+          release_reason?: string | null
           released_units?: number
           reservation_key: string
           reserved_units: number
@@ -2156,12 +2203,15 @@ export type Database = {
         }
         Update: {
           consumed_units?: number
+          correlation_id?: string
           created_at?: string
           expires_at?: string
           id?: string
           job_id?: string | null
+          purpose?: string
           quota_bucket_id?: string
           quota_project_id?: string
+          release_reason?: string | null
           released_units?: number
           reservation_key?: string
           reserved_units?: number
@@ -2171,11 +2221,25 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: 'quota_reservations_job_id_workspace_id_fkey'
+            columns: ['job_id', 'workspace_id']
+            isOneToOne: false
+            referencedRelation: 'scan_jobs'
+            referencedColumns: ['id', 'workspace_id']
+          },
+          {
             foreignKeyName: 'quota_reservations_quota_bucket_id_fkey'
             columns: ['quota_bucket_id']
             isOneToOne: false
             referencedRelation: 'quota_buckets'
             referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'quota_reservations_quota_bucket_id_quota_project_id_fkey'
+            columns: ['quota_bucket_id', 'quota_project_id']
+            isOneToOne: false
+            referencedRelation: 'quota_buckets'
+            referencedColumns: ['id', 'quota_project_id']
           },
           {
             foreignKeyName: 'quota_reservations_quota_project_id_fkey'
@@ -2215,6 +2279,7 @@ export type Database = {
           workspace_id: string
           youtube_published_comment_id: string | null
         }
+        ComputedFields: never
         Insert: {
           attempt_count?: number
           campaign_id: string
@@ -2294,7 +2359,7 @@ export type Database = {
           attempt_count: number
           created_at: string
           id: string
-          outcome_metadata: Json
+          outcome_metadata: NonNullable<Json>
           retention_policy_id: string
           scheduled_for: string
           source_entity_id: string
@@ -2303,12 +2368,13 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           attempt_count?: number
           created_at?: string
           id?: string
-          outcome_metadata?: Json
+          outcome_metadata?: NonNullable<Json>
           retention_policy_id: string
           scheduled_for: string
           source_entity_id: string
@@ -2322,7 +2388,7 @@ export type Database = {
           attempt_count?: number
           created_at?: string
           id?: string
-          outcome_metadata?: Json
+          outcome_metadata?: NonNullable<Json>
           retention_policy_id?: string
           scheduled_for?: string
           source_entity_id?: string
@@ -2362,6 +2428,7 @@ export type Database = {
           source_data_type: string
           workspace_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -2405,17 +2472,18 @@ export type Database = {
           error_code: string | null
           event_type: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           scan_job_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           checkpoint?: Json | null
           created_at?: string
           error_code?: string | null
           event_type: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           scan_job_id: string
           workspace_id: string
         }
@@ -2425,7 +2493,7 @@ export type Database = {
           error_code?: string | null
           event_type?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           scan_job_id?: string
           workspace_id?: string
         }
@@ -2436,6 +2504,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'scan_jobs'
             referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'scan_job_events_scan_job_id_workspace_id_fkey'
+            columns: ['scan_job_id', 'workspace_id']
+            isOneToOne: false
+            referencedRelation: 'scan_jobs'
+            referencedColumns: ['id', 'workspace_id']
           },
           {
             foreignKeyName: 'scan_job_events_workspace_id_fkey'
@@ -2449,11 +2524,13 @@ export type Database = {
       scan_jobs: {
         Row: {
           attempt_count: number
-          campaign_id: string
+          campaign_id: string | null
           campaign_video_id: string
-          checkpoint: Json
+          checkpoint: NonNullable<Json>
           comments_fetched: number
+          correlation_id: string
           created_at: string
+          failures: number
           finished_at: string | null
           id: string
           idempotency_key: string
@@ -2465,21 +2542,29 @@ export type Database = {
           max_attempts: number
           new_comments_inserted: number
           next_page_token: string | null
+          page_limit: number
           pages_completed: number
           quota_estimate: number
+          requested_by: string | null
+          reservation_id: string | null
+          scan_mode: string
           scheduled_for: string
           started_at: string | null
           status: string
           updated_at: string
           workspace_id: string
+          youtube_video_id: string
         }
+        ComputedFields: never
         Insert: {
           attempt_count?: number
-          campaign_id: string
+          campaign_id?: string | null
           campaign_video_id: string
-          checkpoint?: Json
+          checkpoint?: NonNullable<Json>
           comments_fetched?: number
+          correlation_id?: string
           created_at?: string
+          failures?: number
           finished_at?: string | null
           id?: string
           idempotency_key: string
@@ -2491,21 +2576,28 @@ export type Database = {
           max_attempts?: number
           new_comments_inserted?: number
           next_page_token?: string | null
+          page_limit?: number
           pages_completed?: number
           quota_estimate?: number
+          requested_by?: string | null
+          reservation_id?: string | null
+          scan_mode?: string
           scheduled_for?: string
           started_at?: string | null
           status?: string
           updated_at?: string
           workspace_id: string
+          youtube_video_id: string
         }
         Update: {
           attempt_count?: number
-          campaign_id?: string
+          campaign_id?: string | null
           campaign_video_id?: string
-          checkpoint?: Json
+          checkpoint?: NonNullable<Json>
           comments_fetched?: number
+          correlation_id?: string
           created_at?: string
+          failures?: number
           finished_at?: string | null
           id?: string
           idempotency_key?: string
@@ -2517,13 +2609,18 @@ export type Database = {
           max_attempts?: number
           new_comments_inserted?: number
           next_page_token?: string | null
+          page_limit?: number
           pages_completed?: number
           quota_estimate?: number
+          requested_by?: string | null
+          reservation_id?: string | null
+          scan_mode?: string
           scheduled_for?: string
           started_at?: string | null
           status?: string
           updated_at?: string
           workspace_id?: string
+          youtube_video_id?: string
         }
         Relationships: [
           {
@@ -2538,6 +2635,20 @@ export type Database = {
             columns: ['campaign_video_id']
             isOneToOne: false
             referencedRelation: 'campaign_videos'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'scan_jobs_campaign_video_id_workspace_id_youtube_video_id_fkey'
+            columns: ['campaign_video_id', 'workspace_id', 'youtube_video_id']
+            isOneToOne: false
+            referencedRelation: 'campaign_videos'
+            referencedColumns: ['id', 'workspace_id', 'youtube_video_id']
+          },
+          {
+            foreignKeyName: 'scan_jobs_reservation_id_fkey'
+            columns: ['reservation_id']
+            isOneToOne: false
+            referencedRelation: 'quota_reservations'
             referencedColumns: ['id']
           },
           {
@@ -2566,6 +2677,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2623,6 +2735,7 @@ export type Database = {
           target_language: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           comment_id?: string | null
           conversation_id?: string | null
@@ -2682,6 +2795,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           initial_workspace_id: string
@@ -2713,6 +2827,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2746,6 +2861,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2778,6 +2894,7 @@ export type Database = {
           workspace_id: string
           youtube_channel_id: string
         }
+        ComputedFields: never
         Insert: {
           access_token_expires_at?: string | null
           channel_avatar_url?: string | null
@@ -2833,6 +2950,7 @@ export type Database = {
           retry_after_seconds: number | null
           retryable: boolean
         }
+        ComputedFields: never
         Insert: {
           attempt_id: string
           created_at?: string
@@ -2877,6 +2995,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           changed_by_user_id?: string | null
           connection_revision?: string
@@ -2919,7 +3038,7 @@ export type Database = {
     }
     Functions: {
       ensure_user_workspace: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           role: string
           workspace_id: string
@@ -3060,6 +3179,88 @@ export type Database = {
       phase2a_status: {
         Args: { p_actor: string; p_project: string; p_workspace: string }
         Returns: Json
+      }
+      phase2b_admit: {
+        Args: {
+          p_job: string
+          p_key: string
+          p_method: string
+          p_owner: string
+          p_preflight_error: string
+          p_project: string
+          p_revision: string
+        }
+        Returns: Json
+      }
+      phase2b_cancel: {
+        Args: { p_actor: string; p_job: string; p_workspace: string }
+        Returns: undefined
+      }
+      phase2b_claim: {
+        Args: { p_job: string; p_owner: string; p_workspace: string }
+        Returns: Json
+      }
+      phase2b_control: {
+        Args: {
+          p_actor: string
+          p_control: string
+          p_correlation: string
+          p_paused: boolean
+          p_workspace: string
+        }
+        Returns: undefined
+      }
+      phase2b_failure: {
+        Args: {
+          p_after: number
+          p_code: string
+          p_job: string
+          p_owner: string
+          p_retry: boolean
+        }
+        Returns: undefined
+      }
+      phase2b_guard: {
+        Args: { p_actor: string; p_project: string; p_workspace: string }
+        Returns: Json
+      }
+      phase2b_page: {
+        Args: {
+          p_cursor: Json
+          p_index: number
+          p_job: string
+          p_owner: string
+          p_rows: Json
+          p_threads: boolean
+        }
+        Returns: Json
+      }
+      phase2b_queue: {
+        Args: {
+          p_actor: string
+          p_correlation: string
+          p_mode: string
+          p_pages: number
+          p_resume?: boolean
+          p_video: string
+          p_workspace: string
+        }
+        Returns: string
+      }
+      phase2b_reserve: {
+        Args: { p_job: string; p_owner: string; p_project: string }
+        Returns: Json
+      }
+      phase2b_tick: { Args: { p_ticket: string }; Returns: Json }
+      phase2b_video: {
+        Args: {
+          p_channel: string
+          p_job: string
+          p_owner: string
+          p_published: string
+          p_title: string
+        }
+        Returns: undefined
       }
       set_workspace_member_role: {
         Args: {

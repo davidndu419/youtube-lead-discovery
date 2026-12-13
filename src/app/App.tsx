@@ -13,6 +13,7 @@ import { NotFoundPage } from '@/features/foundation/NotFoundPage'
 import { PlaceholderPage } from '@/features/foundation/PlaceholderPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { YouTubeConnectionPage } from '@/features/youtube/YouTubeConnectionPage'
+import { QuotaGuardPage } from '@/features/youtube/QuotaGuardPage'
 
 import { navigationItems } from './navigation'
 
@@ -32,7 +33,10 @@ export function App() {
           <Route index element={<FoundationDashboard />} />
           {navigationItems
             .filter(
-              (item) => !['/', '/settings', '/youtube-connection'].includes(item.path),
+              (item) =>
+                !['/', '/settings', '/youtube-connection', '/quota-guard'].includes(
+                  item.path,
+                ),
             )
             .map((item) => (
               <Route
@@ -42,6 +46,7 @@ export function App() {
               />
             ))}
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="quota-guard" element={<QuotaGuardPage />} />
           <Route path="youtube-connection" element={<YouTubeConnectionPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

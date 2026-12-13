@@ -6,6 +6,10 @@ This file records user-visible behavior, architecture decisions, schema changes,
 
 ### Added
 
+- Phase 2b quota-aware YouTube scanning engine (`20261213120000_phase2b_scan_engine.sql`, `20261213121000_phase2b_scan_diagnostics.sql`): atomic quota reservations, 90-second durable job leases with expiry/reclaim, per-page checkpoints, `pg_cron`/`pg_net` single-use ticket recovery, idempotent comment deduplication, and `phase2b-v1` field-level `retention_policies`.
+- Operational `/quota-guard` control center (`QuotaGuardPage.tsx`) displaying active project, `General`/`Search`/`Video upload` buckets with app-measured usage, active reservations, estimated remaining capacity, Pacific reset, reconciliation status, all four server-enforced pause controls, DEV scan trigger/cancellation, recent scan jobs, reservations, API usage, and blocked/deferred requests.
+- `YouTubeApiGateway.video` and `YouTubeApiGateway.page` supporting `videos.list`, `commentThreads.list`, and `comments.list` public reads via server-only `YOUTUBE_DATA_API_KEY` while preserving `YouTubeApiGateway` as the sole YouTube transport and keeping OAuth consent strictly `youtube.readonly`.
+- Cloud DEV Phase 2b integration suite (`tests/integration/phase2b.sql`), concurrent reservation race test (`scripts/phase2b-reservation-race.mjs`), hosted Vercel Quota Guard suite (`scripts/phase2b-hosted-guard.mjs`), and bounded live DEV verification (`scripts/phase2b-live-dev.mjs`).
 - Phase 2a read-only Google OAuth flow, channel verification, reconnect and disconnect, with a workspace-scoped connection page.
 - Versioned YouTube quota catalogue, Pacific reset, append-only gateway ledger and reconciliation, workload controls, and an estimated quota banner.
 - Gateway architecture guard in CI, OAuth and gateway unit tests, and a rollback-only Cloud DEV database suite.

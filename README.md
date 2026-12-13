@@ -1,12 +1,14 @@
 # SignalDesk — YouTube Lead Discovery and Engagement CRM
 
-SignalDesk is a CRM for discovering potentially relevant people from public YouTube comments and managing policy-aware engagement through YouTube threads. The current implementation covers application authentication, workspace isolation, and the Phase 2a read-only YouTube connection and quota ledger. Live channel verification requires Google Cloud and Supabase configuration.
+SignalDesk is a CRM for discovering potentially relevant people from public YouTube comments and managing policy-aware engagement through YouTube threads. The current implementation covers application authentication, workspace isolation, the Phase 2a YouTube OAuth connection and quota ledger, and Phase 2b quota-aware YouTube scanning and the Quota Guard control center. Live scanning and channel verification require Google Cloud and Supabase configuration.
 
 The authoritative requirements are in [`docs/technical-specification.md`](docs/technical-specification.md), with delivery sequencing in [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md).
 
 ## Current capabilities
 
 - YouTube Connection lets a workspace owner authorize read-only access and verify the intended channel. The header shows app-measured usage, estimated quota, and pause or hard-stop status.
+- Quota Guard (`/quota-guard`) displays the active quota project, daily General/Search/Video upload buckets (app-measured usage, active reservations, estimated remaining capacity, Pacific reset), reconciliation status, workload pause controls, recent scan jobs, reservations, API usage, blocked/deferred requests, and a bounded DEV scan trigger.
+- Durable PostgreSQL scan engine (`scan_jobs`, `quota_reservations`, per-page checkpoints, `pg_cron` lease recovery, and idempotent `comments` deduplication) routed exclusively through `YouTubeApiGateway`.
 
 - React, strict TypeScript and Vite application foundation.
 - Tailwind CSS and accessible Radix-based primitives.
@@ -140,7 +142,7 @@ The wrapper passes an explicit verified project ref on every database command; i
 
 1. In the intended Google Cloud project, enable the YouTube Data API v3, configure the OAuth consent screen, and add the controlled operator account as a test user if required.
 2. Create a Web application OAuth client. Register the exact redirect URI `https://<dev-ref>.supabase.co/functions/v1/youtube/callback`.
-3. Set the Edge Function secrets in Supabase Cloud DEV. Use `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`, `GOOGLE_CLOUD_PROJECT_ID`, `YOUTUBE_APP_ORIGIN` and `YOUTUBE_REFRESH_TOKEN_ENCRYPTION_KEY`. Use `https://youtube-lead-discovery.vercel.app` as the canonical `YOUTUBE_APP_ORIGIN`. The Edge Function separately allows browser calls from that origin and `http://127.0.0.1:5173`. Both use the same registered Google callback. The encryption secret is a JSON object with `active` naming a version and `keys` mapping versions to independently generated Base64-encoded 32-byte keys. Keep older versions available until credentials are re-encrypted through channel verification or reconnection.
+3. Set the Edge Function secrets in Supabase Cloud DEV. Use `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`, `GOOGLE_CLOUD_PROJECT_ID`, `YOUTUBE_DATA_API_KEY` (restricted to YouTube Data API v3 for public scan reads), `YOUTUBE_APP_ORIGIN` and `YOUTUBE_REFRESH_TOKEN_ENCRYPTION_KEY`. Use `https://youtube-lead-discovery.vercel.app` as the canonical `YOUTUBE_APP_ORIGIN`. The Edge Function separately allows browser calls from that origin and `http://127.0.0.1:5173`. Both use the same registered Google callback. The encryption secret is a JSON object with `active` naming a version and `keys` mapping versions to independently generated Base64-encoded 32-byte keys. Keep older versions available until credentials are re-encrypted through channel verification or reconnection.
 4. Verify the three actual daily limits in Google Cloud Console. In the verified DEV SQL editor, use the pre-existing versioned function `public.phase2a_activate_project(project_id, general_units, search_calls, upload_calls)` once with those values. The Google project ID must match `GOOGLE_CLOUD_PROJECT_ID`. The migration seeds an inactive reference catalogue. It does not authorize requests until this activation.
 5. Open **YouTube Connection** as the workspace owner, select **Connect YouTube**, complete consent, and compare the displayed ID with the intended channel. Use **Verify channel** for a separate request using the stored refresh token. Each verification should produce one admission in `api_quota_usage` and one linked row in `youtube_quota_outcomes`. Check only safe status and ledger fields during the smoke.
 

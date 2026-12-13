@@ -4,6 +4,7 @@ import {
   YouTubeError,
   type YouTubeErrorCode,
 } from './errors.ts'
+import { readPage, readVideo, type Cursor } from './scan.ts'
 
 type Decision =
   | 'ALLOW'
@@ -18,6 +19,7 @@ export interface Admission {
   code: string
   costVersion: number | null
   resetsAt: string
+  retryAfter?: number | null
 }
 
 export interface DispatchContext {
@@ -25,7 +27,8 @@ export interface DispatchContext {
   actorId: string
   correlationId: string
   revision: string
-  purpose: 'CONNECTION_VERIFY' | 'IDENTITY_CHECK'
+  purpose: 'CONNECTION_VERIFY' | 'IDENTITY_CHECK' | 'SCAN'
+  scan?: { job: string; owner: string }
 }
 
 export interface Outcome {
@@ -39,7 +42,7 @@ export interface Outcome {
 export interface QuotaLedger {
   admit(
     context: DispatchContext,
-    method: 'channels.list',
+    method: 'channels.list' | 'videos.list' | 'commentThreads.list' | 'comments.list',
     preflightError?: YouTubeErrorCode,
   ): Promise<Admission>
   finish(id: string, outcome: Outcome): Promise<void>
@@ -54,6 +57,9 @@ function providerError(status: number, body: unknown) {
   const reasons = Array.isArray(details)
     ? details.map((entry) => object(entry).reason)
     : []
+  if (reasons.includes('commentsDisabled')) return new YouTubeError('COMMENTS_DISABLED')
+  if (reasons.includes('invalidPageToken')) return new YouTubeError('INVALID_PAGE_TOKEN')
+  if (reasons.includes('videoNotFound')) return new YouTubeError('VIDEO_UNAVAILABLE')
   if (reasons.includes('quotaExceeded') || reasons.includes('dailyLimitExceeded'))
     return new YouTubeError('PROVIDER_QUOTA_EXHAUSTED')
   if (
@@ -69,10 +75,12 @@ function providerError(status: number, body: unknown) {
   )
     return new YouTubeError('PROVIDER_RATE_LIMIT')
   if (status >= 500) return new YouTubeError('PROVIDER_OUTAGE')
+  if (reasons.includes('keyInvalid') || reasons.includes('accessNotConfigured'))
+    return new YouTubeError('GOOGLE_CONFIGURATION_MISSING')
   if (status === 401 || reasons.includes('insufficientPermissions'))
     return new YouTubeError('YOUTUBE_UNAUTHORIZED')
   if (status === 403) return new YouTubeError('PROVIDER_FORBIDDEN')
-  if (status === 400) return new YouTubeError('INVALID_REQUEST')
+  if (status >= 400 && status < 500) return new YouTubeError('INVALID_REQUEST')
   return new YouTubeError('UNEXPECTED_RESPONSE')
 }
 
@@ -129,6 +137,8 @@ function retrySeconds(response: Response) {
   return Number.isFinite(seconds) ? Math.min(86400, Math.max(0, seconds)) : null
 }
 
+export type GatewayAuth = (() => Promise<string>) | { apiKey: () => Promise<string> }
+
 export class YouTubeApiGateway {
   constructor(
     private ledger: QuotaLedger,
@@ -136,29 +146,121 @@ export class YouTubeApiGateway {
   ) {}
 
   async dispatch(context: DispatchContext, authorize: () => Promise<string>) {
-    let accessToken: string
+    const { value: channel, attempt } = await this.request(
+      context,
+      authorize,
+      'channels.list',
+      new URLSearchParams({
+        part: 'snippet',
+        mine: 'true',
+        maxResults: '2',
+        fields:
+          'nextPageToken,pageInfo(totalResults),items(id,snippet(title,thumbnails(default(url))))',
+      }),
+      readChannel,
+    )
+    return { channel, attempt, correlationId: context.correlationId }
+  }
+
+  async video(context: DispatchContext, authorize: GatewayAuth, video: string) {
+    return (
+      await this.request(
+        context,
+        authorize,
+        'videos.list',
+        new URLSearchParams({
+          part: 'snippet',
+          id: video,
+          fields: 'items(id,snippet(title,channelId,publishedAt))',
+        }),
+        (body) => readVideo(body, video),
+      )
+    ).value
+  }
+
+  async page(
+    context: DispatchContext,
+    authorize: GatewayAuth,
+    video: string,
+    cursor: Cursor,
+    size: number,
+  ) {
+    const parent = cursor.parents?.[0]
+    const fields =
+      'id,snippet(videoId,parentId,authorChannelId,authorDisplayName,textOriginal,textDisplay,publishedAt,updatedAt,likeCount)'
+    const params = new URLSearchParams({
+      part: 'snippet',
+      textFormat: 'plainText',
+      maxResults: String(size),
+    })
+    if (parent) params.set('parentId', parent.id)
+    else {
+      params.set('videoId', video)
+      params.set('order', 'time')
+    }
+    params.set(
+      'fields',
+      parent
+        ? 'nextPageToken,items(' + fields + ')'
+        : 'nextPageToken,items(id,snippet(totalReplyCount,topLevelComment(' +
+            fields +
+            ')))',
+    )
+    const token = parent ? cursor.reply : cursor.threads
+    if (token) params.set('pageToken', token)
+    return (
+      await this.request(
+        context,
+        authorize,
+        parent ? 'comments.list' : 'commentThreads.list',
+        params,
+        (body) => readPage(body, video, cursor),
+      )
+    ).value
+  }
+
+  private async request<T>(
+    context: DispatchContext,
+    authorize: GatewayAuth,
+    method: Parameters<QuotaLedger['admit']>[1],
+    params: URLSearchParams,
+    parse: (body: unknown) => T,
+  ) {
+    let headers: Record<string, string> | undefined
+    const requestParams = new URLSearchParams(params)
     try {
-      accessToken = await authorize()
+      if (typeof authorize === 'function') {
+        const accessToken = await authorize()
+        headers = { Authorization: `Bearer ${accessToken}` }
+      } else {
+        requestParams.set('key', await authorize.apiKey())
+      }
     } catch (error) {
       const failure = safeYouTubeError(error)
-      const attempt = await this.ledger.admit(context, 'channels.list', failure.code)
+      const attempt = await this.ledger.admit(context, method, failure.code)
       throw asYouTubeError(attempt.code)
     }
-    const attempt = await this.ledger.admit(context, 'channels.list')
-    if (attempt.decision !== 'ALLOW' && attempt.decision !== 'ALLOW_WITH_WARNING')
-      throw asYouTubeError(attempt.code)
+    const attempt = await this.ledger.admit(context, method)
+    if (attempt.decision !== 'ALLOW' && attempt.decision !== 'ALLOW_WITH_WARNING') {
+      const failure = asYouTubeError(attempt.code)
+      failure.retryAfter = attempt.retryAfter ?? null
+      throw failure
+    }
 
     const started = performance.now()
     const signal = AbortSignal.timeout(8000)
     let response: Response | undefined
     let failure: YouTubeError | undefined
-    let channel: ReturnType<typeof readChannel> | undefined
+    let value: T | undefined
     try {
       // This is the sole YouTube Data API transport in the application.
       response = await this.transport(
-        'https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true&maxResults=2&fields=nextPageToken,pageInfo(totalResults),items(id,snippet(title,thumbnails(default(url))))',
+        'https://www.googleapis.com/youtube/v3/' +
+          method.split('.')[0] +
+          '?' +
+          requestParams,
         {
-          headers: { Authorization: `Bearer ${accessToken}` },
+          headers,
           signal,
           redirect: 'error',
         },
@@ -166,7 +268,7 @@ export class YouTubeApiGateway {
       const body: unknown = await response.json().catch(() => null)
       if (!response.ok) throw providerError(response.status, body)
       if (signal.aborted) throw new YouTubeError('NETWORK_TIMEOUT')
-      channel = readChannel(body)
+      value = parse(body)
     } catch (error) {
       failure =
         error instanceof YouTubeError
@@ -180,7 +282,11 @@ export class YouTubeApiGateway {
       retryable: failure?.retryable ?? false,
       retryAfter: response ? retrySeconds(response) : null,
     })
-    if (failure || !channel) throw failure ?? new YouTubeError('UNEXPECTED_RESPONSE')
-    return { channel, attempt, correlationId: context.correlationId }
+    if (failure) {
+      failure.retryAfter = response ? retrySeconds(response) : null
+      throw failure
+    }
+    if (value === undefined) throw new YouTubeError('UNEXPECTED_RESPONSE')
+    return { value, attempt }
   }
 }

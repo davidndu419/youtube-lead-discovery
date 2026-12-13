@@ -5,6 +5,7 @@ import {
   requireWorkspaceAuthorization,
 } from '../_shared/auth.ts'
 import { errorResponse } from '../_shared/errors.ts'
+import { videoId, type Cursor } from '../_shared/youtube/scan.ts'
 import {
   isYouTubeBrowserOrigin,
   readOAuthReturnState,
@@ -129,14 +130,24 @@ function projectId() {
 function gateway(db: DB) {
   const ledger: QuotaLedger = {
     admit: (context, method, preflightError) =>
-      db.rpc<Admission>('phase2a_admit', {
-        ...argumentsFor(context),
-        p_project: projectId(),
-        p_method: method,
-        p_revision: context.revision,
-        p_purpose: context.purpose,
-        p_preflight_error: preflightError ?? null,
-      }),
+      context.scan
+        ? db.rpc<Admission>('phase2b_admit', {
+            p_job: context.scan.job,
+            p_owner: context.scan.owner,
+            p_project: projectId(),
+            p_method: method,
+            p_revision: context.revision,
+            p_key: crypto.randomUUID(),
+            p_preflight_error: preflightError ?? null,
+          })
+        : db.rpc<Admission>('phase2a_admit', {
+            ...argumentsFor(context),
+            p_project: projectId(),
+            p_method: method,
+            p_revision: context.revision,
+            p_purpose: context.purpose,
+            p_preflight_error: preflightError ?? null,
+          }),
     finish: (id, outcome) =>
       db.rpc('phase2a_finish_attempt', {
         p_attempt: id,
@@ -152,6 +163,91 @@ function gateway(db: DB) {
 
 function tokenContext(workspace: string, channel: string) {
   return `youtube-refresh:${workspace}:${channel}`
+}
+
+function boundedSetting(name: string, fallback: number, min: number, max: number) {
+  const value = Number(Deno.env.get(name) ?? fallback)
+  return Number.isInteger(value) ? Math.min(max, Math.max(min, value)) : fallback
+}
+
+async function runScan(db: DB, workspace: string, job: string) {
+  const lease = { p_job: job, p_owner: crypto.randomUUID() }
+  const claimed = await db.rpc<{
+    requested_by: string
+    correlation_id: string
+    youtube_video_id: string
+    checkpoint: Cursor
+    page_limit: number
+    pages_completed: number
+  } | null>('phase2b_claim', { ...lease, p_workspace: workspace })
+  if (!claimed) return { job, claimed: false }
+  try {
+    const budget = await db.rpc<{ code?: string }>('phase2b_reserve', {
+      ...lease,
+      p_project: projectId(),
+    })
+    if (budget.code) throw asYouTubeError(budget.code)
+    const { data: connection, error } = await db.client
+      .from('youtube_connections')
+      .select('credential_revision')
+      .eq('workspace_id', workspace)
+      .eq('connection_status', 'CONNECTED')
+      .maybeSingle()
+    if (error) throw new YouTubeError('INTERNAL')
+    const context = {
+      workspaceId: workspace,
+      actorId: claimed.requested_by,
+      correlationId: claimed.correlation_id,
+      purpose: 'SCAN' as const,
+      revision: connection?.credential_revision ?? null,
+      scan: { job, owner: lease.p_owner },
+    }
+    const authorize = {
+      apiKey: async () => {
+        if (!connection) throw new YouTubeError('REAUTHORIZATION_REQUIRED')
+        return required('YOUTUBE_DATA_API_KEY')
+      },
+    }
+    const api = gateway(db)
+    const video = await api.video(context, authorize, claimed.youtube_video_id)
+    await db.rpc('phase2b_video', {
+      ...lease,
+      p_title: video.title,
+      p_channel: video.channel,
+      p_published: video.published,
+    })
+    let cursor = claimed.checkpoint
+    for (let index = claimed.pages_completed; index < claimed.page_limit; index++) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, boundedSetting('SCAN_PACING_MS', 750, 250, 3000)),
+      )
+      const page = await api.page(
+        context,
+        authorize,
+        claimed.youtube_video_id,
+        cursor,
+        boundedSetting('SCAN_PAGE_SIZE', 10, 1, 50),
+      )
+      const saved = await db.rpc<{ status: string; cursor: Cursor }>('phase2b_page', {
+        ...lease,
+        p_index: index,
+        p_rows: page.rows,
+        p_cursor: page.cursor,
+        p_threads: !cursor.parents?.length,
+      })
+      if (saved.status !== 'RUNNING') return { job, status: saved.status }
+      cursor = saved.cursor
+    }
+  } catch (error) {
+    const failure = safeYouTubeError(error)
+    await db.rpc('phase2b_failure', {
+      ...lease,
+      p_code: failure.code,
+      p_retry: failure.retryable,
+      p_after: failure.retryAfter,
+    })
+  }
+  return { job }
 }
 
 async function status(db: DB, context: Owner) {
@@ -397,6 +493,18 @@ export async function handleYoutube(request: Request) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
   try {
     const url = new URL(request.url)
+    if (request.method === 'POST' && url.pathname.endsWith('/youtube/tick')) {
+      const input = parseInput(await request.json())
+      if (typeof input.ticket !== 'string' || !uuid.test(input.ticket))
+        throw new YouTubeError('INVALID_REQUEST')
+      const db = database()
+      const tick = await db.rpc<{ workspace: string; job: string } | null>(
+        'phase2b_tick',
+        { p_ticket: input.ticket },
+      )
+      if (!tick) return new Response(null, { status: 403 })
+      return Response.json(await runScan(db, tick.workspace, tick.job))
+    }
     if (request.method === 'GET' && url.pathname.endsWith('/youtube/callback'))
       return await callback(url, correlationId)
     if (request.method !== 'POST' || !url.pathname.endsWith('/youtube'))
@@ -416,17 +524,58 @@ export async function handleYoutube(request: Request) {
       typeof action !== 'string'
     )
       throw new YouTubeError('INVALID_REQUEST')
-    const capability =
-      action === 'status'
-        ? 'workspace.read'
-        : ['controls', 'reconcile'].includes(action)
-          ? 'audit.read'
-          : 'integrations.manage'
+    const capability = ['status', 'guard'].includes(action)
+      ? 'workspace.read'
+      : ['controls', 'control', 'reconcile', 'scan', 'cancelScan'].includes(action)
+        ? 'audit.read'
+        : 'integrations.manage'
     const auth = await requireWorkspaceAuthorization(request, workspaceId, capability)
     const context = { workspaceId, actorId: auth.userId, correlationId }
     const db = database()
     let data: unknown
     switch (action) {
+      case 'control':
+        if (typeof body.paused !== 'boolean' || typeof body.control !== 'string')
+          throw new YouTubeError('INVALID_REQUEST')
+        await db.rpc('phase2b_control', {
+          ...argumentsFor(context),
+          p_control: body.control,
+          p_paused: body.paused,
+        })
+        data = { updated: true }
+        break
+      case 'guard':
+        data = await db.rpc('phase2b_guard', {
+          p_workspace: workspaceId,
+          p_actor: auth.userId,
+          p_project: projectId(),
+        })
+        break
+      case 'scan': {
+        if (required('SUPABASE_URL') !== 'https://kpiiaivxihdnmalrevxn.supabase.co')
+          throw new YouTubeError('METHOD_NOT_ACTIVE')
+        if (!['ONE_TIME', 'CONTINUOUS'].includes(String(body.mode ?? 'ONE_TIME')))
+          throw new YouTubeError('INVALID_REQUEST')
+        const job = await db.rpc<string>('phase2b_queue', {
+          ...argumentsFor(context),
+          p_video: videoId(body.url),
+          p_mode: body.mode ?? 'ONE_TIME',
+          p_pages: boundedSetting('SCAN_PAGE_LIMIT', 2, 1, 10),
+          p_resume: body.resume === true,
+        })
+        data = await runScan(db, workspaceId, job)
+        break
+      }
+      case 'cancelScan':
+        if (typeof body.job !== 'string' || !uuid.test(body.job))
+          throw new YouTubeError('INVALID_REQUEST')
+        await db.rpc('phase2b_cancel', {
+          p_workspace: workspaceId,
+          p_actor: auth.userId,
+          p_job: body.job,
+        })
+        data = { job: body.job }
+        break
       case 'status':
         data = await status(db, context)
         break

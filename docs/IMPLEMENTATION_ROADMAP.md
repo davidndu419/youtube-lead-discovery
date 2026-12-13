@@ -130,7 +130,7 @@ Auth flows, owner bootstrap, roles, RLS and adversarial isolation tests pass; al
 
 ## Phase 2a — YouTube OAuth, API gateway and quota ledger
 
-**Status: OPEN.** Live Google consent, local channel reload, Cloud DEV quota and security checks, and regression tests passed. The Phase 2a frontend is deployed. The signed-in channel reload from Vercel is pending. [Live acceptance evidence](TESTING_LOG.md#2026-11-26--phase-2a-live-acceptance-evidence)
+**Status (2026-12-13): complete.** Live Google consent, local and Vercel channel reload/reconnect (`davidndu`, `UCCLNsTuyMFTPT3nz0QhLDJA`), Cloud DEV quota and security checks, and regression tests passed. [Live acceptance evidence](TESTING_LOG.md#2026-11-26--phase-2a-live-acceptance-evidence)
 
 Implementation includes the protected connection, versioned quota catalogue and single transport. The exit gate includes proof from the configured DEV Google project and the designated operator's live consent and channel verification.
 
@@ -190,6 +190,8 @@ Securely connect one YouTube account and establish the only permitted YouTube tr
 OAuth and gateway security review passes; official configuration source/date is stored; a real minimal call is accounted for. Scanning, reservations and operational quota UI remain absent by design.
 
 ## Phase 2b — Scanning, reservations and Quota Guard UI
+
+**Status (2026-12-13): complete.** Migrations `20261213120000` and `20261213121000` are in Cloud DEV parity, the updated `youtube` Edge Function and Vercel Quota Guard UI are deployed, reservation concurrency/lease/recovery/RLS/UI checks pass, field-level `phase2b-v1` retention policies are populated (daily execution sweep belongs to Phase 9), and two bounded one-page live scans of `M7lc1UVf-VE` completed with 10 comments stored and zero duplicates on rerun. [Phase 2b acceptance evidence](TESTING_LOG.md#2026-12-13-2300-cet--phase-2b-quota-aware-youtube-scanning-infrastructure)
 
 ### Objective
 
