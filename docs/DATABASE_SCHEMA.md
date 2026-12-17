@@ -165,3 +165,11 @@ Forward migration `20261213121000_phase2b_scan_diagnostics.sql` adds lease- and 
 ## Retention classification
 
 Every YouTube-derived row carries fetched/refreshed timestamps and source status either directly or through a required source entity. Before production, create a field-level matrix classifying raw API data, mutable profile/video/comment metadata, application-generated workflow facts and audit facts. Attach a verified policy version and action (`refresh`, `delete`, `redact`, or allowed derived retention). The daily job operates from this matrix, not a blanket “30 days” assumption.
+
+## Phase 4 campaign relevance
+
+Migration `20261217120000_phase4_relevance.sql` activates the five existing keyword and Manual Mode tables. Each profile owns numbered versions. Each version has one rule set with its threshold and an optional weighted question-mark rule. Entries store the original phrase, normalized phrase, positive/exclusion type, exact/whole-phrase mode, enabled flag, signed weight and explicit hard-exclusion flag. The normalized phrase is unique within its version. Publication records the activation time and updates the profile pointer. The database locks the parent profile when allocating version numbers. Application roles can change draft contents only through the configuration RPC.
+
+Campaigns pin a profile version and rule set. `campaign_comments` holds their latest decision and distinguishes pending and evaluation-error states. `campaign_comment_evaluations` retains one row per campaign-comment, profile version and rule set. Each row contains the engine version, evaluation time, score, threshold, decision, reason and individual matched keyword/rule identifiers and weights. Workspace, campaign, comment and profile identities resolve through the stored foreign keys. Reassigning a campaign preserves its previous decisions until explicit reprocessing.
+
+Source text stays in `comments`. Six `phase4-v1` field policies classify the scores, results, thresholds, explanations, matched IDs and version references as derived facts tied to source lifetime. Deleting the source comment or campaign cascades to its evaluation history. The review endpoint displays available source comments only.

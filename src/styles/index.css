@@ -52,3 +52,29 @@
 .campaigns article {
   overflow-wrap: anywhere;
 }
+
+.keyword-management label {
+  display: grid;
+  gap: 0.35rem;
+}
+.keyword-management :is(input:not([type='checkbox']), textarea, select) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-slate-400);
+  border-radius: 0.35rem;
+  padding: 0.5rem;
+}
+.keyword-management label:has(input[type='checkbox']) {
+  display: inline-flex;
+  align-items: center;
+}
+.keyword-management a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.keyword-management :is(h2, h3, legend) {
+  font-weight: 600;
+}
+.keyword-management li {
+  overflow-wrap: anywhere;
+}

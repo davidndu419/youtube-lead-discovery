@@ -310,6 +310,8 @@ Campaign and People workflows are database-backed, deduplicated and operational 
 
 ## Phase 4 — Keyword management and Manual Mode
 
+The December 17 authorization covers deterministic relevance through campaign-comment review. People and Potential Engagements require separate authorization. See `TESTING_LOG.md` for acceptance evidence.
+
 ### Objective
 
 Deliver explainable multilingual matching and deterministic, configurable qualification requiring no AI key.

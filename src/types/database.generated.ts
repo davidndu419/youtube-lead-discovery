@@ -304,6 +304,78 @@ export type Database = {
         }
         Relationships: []
       }
+      campaign_comment_evaluations: {
+        Row: {
+          campaign_comment_id: string
+          engine: string
+          evaluated_at: string
+          explanation: NonNullable<Json>
+          id: string
+          result: string
+          rule_set_id: string
+          score: number
+          threshold: number
+          version_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_comment_id: string
+          engine?: string
+          evaluated_at?: string
+          explanation: NonNullable<Json>
+          id?: string
+          result: string
+          rule_set_id: string
+          score: number
+          threshold: number
+          version_id: string
+          workspace_id: string
+        }
+        Update: {
+          campaign_comment_id?: string
+          engine?: string
+          evaluated_at?: string
+          explanation?: NonNullable<Json>
+          id?: string
+          result?: string
+          rule_set_id?: string
+          score?: number
+          threshold?: number
+          version_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'campaign_comment_evaluations_campaign_comment_id_fkey'
+            columns: ['campaign_comment_id']
+            isOneToOne: false
+            referencedRelation: 'campaign_comments'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'campaign_comment_evaluations_rule_set_id_fkey'
+            columns: ['rule_set_id']
+            isOneToOne: false
+            referencedRelation: 'manual_rule_sets'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'campaign_comment_evaluations_version_id_fkey'
+            columns: ['version_id']
+            isOneToOne: false
+            referencedRelation: 'keyword_profile_versions'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'campaign_comment_evaluations_workspace_id_fkey'
+            columns: ['workspace_id']
+            isOneToOne: false
+            referencedRelation: 'workspaces'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       campaign_comments: {
         Row: {
           ai_classification: string | null
@@ -317,6 +389,7 @@ export type Database = {
           manual_score: number | null
           manual_score_explanation: Json | null
           matched_keywords: NonNullable<Json>
+          observation_source: string
           person_id: string | null
           processing_status: string
           rule_set_id: string | null
@@ -336,6 +409,7 @@ export type Database = {
           manual_score?: number | null
           manual_score_explanation?: Json | null
           matched_keywords?: NonNullable<Json>
+          observation_source?: string
           person_id?: string | null
           processing_status?: string
           rule_set_id?: string | null
@@ -354,6 +428,7 @@ export type Database = {
           manual_score?: number | null
           manual_score_explanation?: Json | null
           matched_keywords?: NonNullable<Json>
+          observation_source?: string
           person_id?: string | null
           processing_status?: string
           rule_set_id?: string | null
@@ -1058,6 +1133,7 @@ export type Database = {
       }
       keyword_profile_versions: {
         Row: {
+          activated_at: string | null
           created_at: string
           created_by: string
           id: string
@@ -1069,6 +1145,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          activated_at?: string | null
           created_at?: string
           created_by: string
           id?: string
@@ -1079,6 +1156,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          activated_at?: string | null
           created_at?: string
           created_by?: string
           id?: string
@@ -1161,12 +1239,15 @@ export type Database = {
         Row: {
           case_sensitive: boolean
           created_at: string
+          enabled: boolean
+          hard_exclusion: boolean
           id: string
           is_negative: boolean
           keyword_text: string
           keyword_type: string
           language_code: string
           match_mode: string
+          normalized: string | null
           profile_version_id: string
           variant_of_id: string | null
           weight: number
@@ -1176,12 +1257,15 @@ export type Database = {
         Insert: {
           case_sensitive?: boolean
           created_at?: string
+          enabled?: boolean
+          hard_exclusion?: boolean
           id?: string
           is_negative?: boolean
           keyword_text: string
           keyword_type?: string
           language_code: string
           match_mode?: string
+          normalized?: never
           profile_version_id: string
           variant_of_id?: string | null
           weight?: number
@@ -1190,12 +1274,15 @@ export type Database = {
         Update: {
           case_sensitive?: boolean
           created_at?: string
+          enabled?: boolean
+          hard_exclusion?: boolean
           id?: string
           is_negative?: boolean
           keyword_text?: string
           keyword_type?: string
           language_code?: string
           match_mode?: string
+          normalized?: never
           profile_version_id?: string
           variant_of_id?: string | null
           weight?: number
@@ -1232,6 +1319,7 @@ export type Database = {
           id: string
           metadata: NonNullable<Json>
           name: string
+          profile_version_id: string | null
           status: string
           threshold: number
           version_number: number
@@ -1244,6 +1332,7 @@ export type Database = {
           id?: string
           metadata?: NonNullable<Json>
           name: string
+          profile_version_id?: string | null
           status?: string
           threshold?: number
           version_number: number
@@ -1255,12 +1344,20 @@ export type Database = {
           id?: string
           metadata?: NonNullable<Json>
           name?: string
+          profile_version_id?: string | null
           status?: string
           threshold?: number
           version_number?: number
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: 'manual_rule_sets_profile_version_id_fkey'
+            columns: ['profile_version_id']
+            isOneToOne: true
+            referencedRelation: 'keyword_profile_versions'
+            referencedColumns: ['id']
+          },
           {
             foreignKeyName: 'manual_rule_sets_workspace_id_fkey'
             columns: ['workspace_id']
@@ -1274,6 +1371,7 @@ export type Database = {
         Row: {
           configuration: NonNullable<Json>
           created_at: string
+          enabled: boolean
           explanation_template: string | null
           id: string
           match_behavior: string
@@ -1286,6 +1384,7 @@ export type Database = {
         Insert: {
           configuration?: NonNullable<Json>
           created_at?: string
+          enabled?: boolean
           explanation_template?: string | null
           id?: string
           match_behavior?: string
@@ -1297,6 +1396,7 @@ export type Database = {
         Update: {
           configuration?: NonNullable<Json>
           created_at?: string
+          enabled?: boolean
           explanation_template?: string | null
           id?: string
           match_behavior?: string
@@ -3060,6 +3160,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activate_keyword_version: {
+        Args: { p_version: string }
+        Returns: undefined
+      }
+      archive_keyword_profile: {
+        Args: { p_profile: string }
+        Returns: undefined
+      }
+      assign_keyword_profile: {
+        Args: { p_campaign: string; p_profile: string }
+        Returns: undefined
+      }
+      campaign_relevance: {
+        Args: { p_campaign: string; p_filter?: string; p_offset?: number }
+        Returns: Json
+      }
       ensure_user_workspace: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3074,6 +3190,10 @@ export type Database = {
       is_workspace_member: {
         Args: { p_workspace_id: string }
         Returns: boolean
+      }
+      keyword_catalog: {
+        Args: { p_profile?: string; p_workspace: string }
+        Returns: Json
       }
       log_auth_event: { Args: { p_action: string }; Returns: undefined }
       phase2a_activate_project: {
@@ -3305,6 +3425,24 @@ export type Database = {
           p_campaign: string
           p_correlation: string
           p_input: Json
+          p_workspace: string
+        }
+        Returns: string
+      }
+      reprocess_campaign_comments: {
+        Args: { p_campaign: string }
+        Returns: Json
+      }
+      save_keyword_draft: {
+        Args: {
+          p_description: string
+          p_draft?: string
+          p_entries: Json
+          p_name: string
+          p_profile?: string
+          p_question_enabled: boolean
+          p_question_weight: number
+          p_threshold: number
           p_workspace: string
         }
         Returns: string

@@ -2,6 +2,12 @@
 
 This file records user-visible behavior, architecture decisions, schema changes, security/policy changes and operational changes. Add entries under `Unreleased` while work is in progress, then move them to a dated release section. Use `Added`, `Changed`, `Fixed`, `Security`, `Deprecated` and `Removed` headings where applicable. Link migrations and architecture decisions; never include secret values.
 
+## 2026-12-17 — Campaign keyword profiles and Manual Mode
+
+- Workspace owners and admins can create multilingual keyword profiles, edit drafts, activate immutable versions, and archive profiles. Members can inspect their workspace's configuration.
+- Campaign detail supports version assignment, stored-comment reprocessing, counts and filtered review with explanations. The scan worker evaluates newly associated comments through its existing database transaction.
+- Migration `20261217120000_phase4_relevance.sql` adds version-linked evaluation history, audit events and source-linked retention. The migration recovers older campaign associations where page-save evidence survives.
+
 ## Unreleased
 
 ### Added

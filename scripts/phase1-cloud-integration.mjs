@@ -358,6 +358,10 @@ try {
       password: testPassword,
     })
   }
+  if (process.argv.includes('--keywords')) {
+    const { checkHostedKeywords } = await import('./phase4-hosted-keywords.mjs')
+    await checkHostedKeywords({ owner: ownerA, service: admin, password: testPassword })
+  }
   console.info(`Phase 1 Cloud DEV integration passed with isolated fixture ${runId}.`)
 } finally {
   await cleanup()

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
+import { CampaignRelevance } from '@/features/keywords/CampaignRelevance'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useWorkspace } from '@/features/workspace/WorkspaceProvider'
@@ -351,6 +352,7 @@ export function CampaignsPage({ create = false }: { create?: boolean }) {
                   </article>
                 ))}
               </Card>
+              <CampaignRelevance key={current.id} id={current.id} />
               <Card className="space-y-2 p-5">
                 <h2 className="text-xl font-semibold">Recent scan activity</h2>
                 {!data.jobs.length && <p>No scans yet.</p>}
