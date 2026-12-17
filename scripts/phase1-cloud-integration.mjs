@@ -346,6 +346,18 @@ try {
     })
   }
 
+  if (process.argv.includes('--campaigns')) {
+    const { checkHostedCampaigns } = await import('./phase3-hosted-campaigns.mjs')
+    await checkHostedCampaigns({
+      owner: ownerA,
+      other: ownerB,
+      manager: adminFixture,
+      member: memberFixture,
+      anonymous,
+      service: admin,
+      password: testPassword,
+    })
+  }
   console.info(`Phase 1 Cloud DEV integration passed with isolated fixture ${runId}.`)
 } finally {
   await cleanup()

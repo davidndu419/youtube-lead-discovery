@@ -48,6 +48,7 @@ const guardSchema = z.object({
     z.object({
       id: z.string(),
       youtube_video_id: z.string(),
+      campaign_name: stamp.optional(),
       status: z.string(),
       pages_completed: z.number(),
       comments_fetched: z.number(),
@@ -241,49 +242,52 @@ export function QuotaGuardPage() {
               )}
             </div>
           </Card>
-          {canControl && (
-            <Card className="space-y-3 p-5">
-              <h2 className="text-xl font-semibold">DEV video scan</h2>
-              <form
-                className="flex flex-wrap items-end gap-3"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  void act('scan', { url, resume })
-                }}
-              >
-                <label className="grid gap-1">
-                  YouTube video URL
-                  <input
-                    required
-                    type="url"
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    className="rounded border px-3 py-2"
-                  />
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={resume}
-                    onChange={(e) => setResume(e.target.checked)}
-                  />{' '}
-                  Continue a recent partial scan
-                </label>
-                <Button
-                  disabled={
-                    pending || g.controls.all || g.controls.scanning || !g.project
-                  }
+          {canControl &&
+            import.meta.env.VITE_SUPABASE_URL ===
+              'https://kpiiaivxihdnmalrevxn.supabase.co' && (
+              <Card className="space-y-3 p-5">
+                <h2 className="text-xl font-semibold">DEV video scan</h2>
+                <form
+                  className="flex flex-wrap items-end gap-3"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    void act('scan', { url, resume })
+                  }}
                 >
-                  Run scan
-                </Button>
-              </form>
-            </Card>
-          )}
+                  <label className="grid gap-1">
+                    YouTube video URL
+                    <input
+                      required
+                      type="url"
+                      value={url}
+                      onChange={(e) => setUrl(e.target.value)}
+                      className="rounded border px-3 py-2"
+                    />
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={resume}
+                      onChange={(e) => setResume(e.target.checked)}
+                    />{' '}
+                    Continue a recent partial scan
+                  </label>
+                  <Button
+                    disabled={
+                      pending || g.controls.all || g.controls.scanning || !g.project
+                    }
+                  >
+                    Run scan
+                  </Button>
+                </form>
+              </Card>
+            )}
           <Card className="min-w-0 space-y-3 p-5">
             <h2 className="text-xl font-semibold">Recent scan jobs</h2>
             <DataTable
               headers={[
                 'Video',
+                'Campaign',
                 'Status',
                 'Pages',
                 'Observed',
@@ -298,6 +302,7 @@ export function QuotaGuardPage() {
               ]}
               rows={g.jobs.map((j) => [
                 j.youtube_video_id,
+                j.campaign_name ?? 'Internal scan',
                 j.status,
                 j.pages_completed,
                 j.comments_fetched,

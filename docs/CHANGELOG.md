@@ -6,6 +6,9 @@ This file records user-visible behavior, architecture decisions, schema changes,
 
 ### Added
 
+- Campaign list, draft creation, detail, editing, validated video attachment and deactivation. Owners and admins can start, pause, resume, stop and request an immediate scan. Members can read their workspace’s results.
+- Durable campaign scheduling, independent per-video results and campaign audit events in `20261216120000_phase3_campaigns.sql`. The existing minute dispatcher, quota accounting and scan worker process campaign jobs.
+
 - Phase 2b quota-aware YouTube scanning engine (`20261213120000_phase2b_scan_engine.sql`, `20261213121000_phase2b_scan_diagnostics.sql`): atomic quota reservations, 90-second durable job leases with expiry/reclaim, per-page checkpoints, `pg_cron`/`pg_net` single-use ticket recovery, idempotent comment deduplication, and `phase2b-v1` field-level `retention_policies`.
 - Operational `/quota-guard` control center (`QuotaGuardPage.tsx`) displaying active project, `General`/`Search`/`Video upload` buckets with app-measured usage, active reservations, estimated remaining capacity, Pacific reset, reconciliation status, all four server-enforced pause controls, DEV scan trigger/cancellation, recent scan jobs, reservations, API usage, and blocked/deferred requests.
 - `YouTubeApiGateway.video` and `YouTubeApiGateway.page` supporting `videos.list`, `commentThreads.list`, and `comments.list` public reads via server-only `YOUTUBE_DATA_API_KEY` while preserving `YouTubeApiGateway` as the sole YouTube transport and keeping OAuth consent strictly `youtube.readonly`.

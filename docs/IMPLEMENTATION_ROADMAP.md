@@ -12,6 +12,8 @@ The Phase 1 baseline creates the dependency-complete planned schema with dormant
 
 ## Approved roadmap decisions
 
+The December 16 Phase 3 authorization narrows the historical Phase 3 plan to campaign lifecycle, video management and scheduling. Implementation and Cloud DEV acceptance work are recorded in `TESTING_LOG.md`. People and relevance workflows require separate authorization.
+
 The 2026-11-19 architecture approval closes the pre-code gates. The modular-monolith and PostgreSQL durable-job approach, added persistence entities, immutable keyword/rule versions, progressive Google consent, field-level retention classification and initial single-operator/single-project limits are binding. Phase 8 response detection uses same-Person, same-top-level-thread, after-confirmed-first-reply semantics and does not require a new reply's `parentId` to reference the application's reply. These decisions do not change the mandatory phase order.
 
 ## Phase 0 — Greenfield foundation
@@ -250,6 +252,8 @@ Deliver quota-safe video/comment ingestion with durable per-page checkpoints, co
 No scanning request bypasses Quota Guard; reservation/checkpoint recovery tests pass under concurrency; operational page and server controls agree; retention baseline runs daily.
 
 ## Phase 3 — People, comments and campaigns
+
+The authorized campaign and video management scope passed DEV acceptance on December 17, 2026. The historical plan below includes People work outside this authorization. See `TESTING_LOG.md` for the deployed scope and evidence.
 
 ### Objective
 

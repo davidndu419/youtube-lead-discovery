@@ -10,6 +10,10 @@ The authoritative product source is `docs/technical-specification.md`. If implem
 
 ## Current delivery status
 
+Phase 3 campaign management is deployed to the Vercel DEV alias and Supabase project `kpiiaivxihdnmalrevxn`. Hosted acceptance passed on December 17, 2026.
+
+The December 16 Phase 3 brief authorizes campaign and video management. Campaign list, draft creation, video validation, lifecycle controls and operational scan reporting use the Phase 2b queue and worker. Global Quota Guard controls apply independently of campaign lifecycle. Comments remain infrastructure data. The acceptance and deployment record is in `TESTING_LOG.md`.
+
 Phase 1 provides application authentication, tenant bootstrap, protected routes, settings, audit, and workspace isolation. Phase 2a adds the read-only YouTube connection, central gateway, quota ledger and reconciliation. The controlled Google connection requires an authorized test account and the configured Cloud DEV Google project.
 
 The approved cloud-first adjustment makes Supabase Cloud DEV project `youtube lead discovery` the authoritative development/integration backend. Docker, Podman, local PostgreSQL and a local Supabase runtime are not prerequisites. All Phase 1 migrations are applied through the explicit-target wrapper, generated types are current, and isolated two-workspace adversarial tests pass. See `TESTING_LOG.md` for the target evidence and known hosted Auth-email limitation.

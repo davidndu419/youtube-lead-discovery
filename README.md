@@ -6,6 +6,10 @@ The authoritative requirements are in [`docs/technical-specification.md`](docs/t
 
 ## Current capabilities
 
+- Open **Campaigns → New campaign**, save a draft, then attach YouTube video URLs. Start the campaign when the videos are ready. Owners and admins can manage campaigns. Members can inspect their workspace’s campaign status and history.
+- One-time campaigns finish after each eligible video reaches a terminal outcome. Continuous campaigns use a server-side interval, with presets from 15 minutes through 24 hours and custom whole minutes through seven days. The detail page shows independent video results, observed and newly stored comment counts, and recent jobs.
+- Pause preserves checkpoints. Resume restores eligible work. Stop permanently disables the campaign. Scan now queues eligible videos and follows the same quota and overlap checks as scheduled scans.
+
 - YouTube Connection lets a workspace owner authorize read-only access and verify the intended channel. The header shows app-measured usage, estimated quota, and pause or hard-stop status.
 - Quota Guard (`/quota-guard`) displays the active quota project, daily General/Search/Video upload buckets (app-measured usage, active reservations, estimated remaining capacity, Pacific reset), reconciliation status, workload pause controls, recent scan jobs, reservations, API usage, blocked/deferred requests, and a bounded DEV scan trigger.
 - Durable PostgreSQL scan engine (`scan_jobs`, `quota_reservations`, per-page checkpoints, `pg_cron` lease recovery, and idempotent `comments` deduplication) routed exclusively through `YouTubeApiGateway`.

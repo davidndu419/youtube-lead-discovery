@@ -480,6 +480,7 @@ export type Database = {
           created_at: string
           current_scan_job_id: string | null
           cursor_saved_at: string | null
+          deactivated_at: string | null
           id: string
           initial_scan_completed: boolean
           last_error_code: string | null
@@ -515,6 +516,7 @@ export type Database = {
           created_at?: string
           current_scan_job_id?: string | null
           cursor_saved_at?: string | null
+          deactivated_at?: string | null
           id?: string
           initial_scan_completed?: boolean
           last_error_code?: string | null
@@ -549,6 +551,7 @@ export type Database = {
           created_at?: string
           current_scan_job_id?: string | null
           cursor_saved_at?: string | null
+          deactivated_at?: string | null
           id?: string
           initial_scan_completed?: boolean
           last_error_code?: string | null
@@ -584,6 +587,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'campaigns'
             referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'campaign_videos_campaign_id_workspace_id_fkey'
+            columns: ['campaign_id', 'workspace_id']
+            isOneToOne: false
+            referencedRelation: 'campaigns'
+            referencedColumns: ['id', 'workspace_id']
           },
           {
             foreignKeyName: 'campaign_videos_current_job_fk'
@@ -624,12 +634,14 @@ export type Database = {
           monitoring_status: string
           name: string
           next_scan_at: string | null
+          paused_at: string | null
           processing_mode: string
           publishing_mode: string
           scan_mode: string
           scan_new_comments_only: boolean
           started_at: string | null
           status: string
+          stopped_at: string | null
           updated_at: string
           workspace_id: string
         }
@@ -656,12 +668,14 @@ export type Database = {
           monitoring_status?: string
           name: string
           next_scan_at?: string | null
+          paused_at?: string | null
           processing_mode?: string
           publishing_mode?: string
           scan_mode?: string
           scan_new_comments_only?: boolean
           started_at?: string | null
           status?: string
+          stopped_at?: string | null
           updated_at?: string
           workspace_id: string
         }
@@ -687,12 +701,14 @@ export type Database = {
           monitoring_status?: string
           name?: string
           next_scan_at?: string | null
+          paused_at?: string | null
           processing_mode?: string
           publishing_mode?: string
           scan_mode?: string
           scan_new_comments_only?: boolean
           started_at?: string | null
           status?: string
+          stopped_at?: string | null
           updated_at?: string
           workspace_id?: string
         }
@@ -2631,6 +2647,13 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'scan_jobs_campaign_video_id_campaign_id_workspace_id_fkey'
+            columns: ['campaign_video_id', 'campaign_id', 'workspace_id']
+            isOneToOne: false
+            referencedRelation: 'campaign_videos'
+            referencedColumns: ['id', 'campaign_id', 'workspace_id']
+          },
+          {
             foreignKeyName: 'scan_jobs_campaign_video_id_fkey'
             columns: ['campaign_video_id']
             isOneToOne: false
@@ -3251,6 +3274,19 @@ export type Database = {
         Args: { p_job: string; p_owner: string; p_project: string }
         Returns: Json
       }
+      phase2b_scan_credential: {
+        Args: {
+          p_ciphertext: string
+          p_expires: string
+          p_job: string
+          p_owner: string
+          p_reauthorize: boolean
+          p_revision: string
+          p_scopes: string[]
+          p_version: string
+        }
+        Returns: string
+      }
       phase2b_tick: { Args: { p_ticket: string }; Returns: Json }
       phase2b_video: {
         Args: {
@@ -3261,6 +3297,17 @@ export type Database = {
           p_title: string
         }
         Returns: undefined
+      }
+      phase3_action: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_campaign: string
+          p_correlation: string
+          p_input: Json
+          p_workspace: string
+        }
+        Returns: string
       }
       set_workspace_member_role: {
         Args: {

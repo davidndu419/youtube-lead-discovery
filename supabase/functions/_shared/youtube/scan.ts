@@ -56,6 +56,19 @@ export function readVideo(body: unknown, video: string) {
   return {
     title: string(snippet.title),
     channel: string(snippet.channelId),
+    ...(typeof snippet.channelTitle === 'string' && {
+      channelTitle: snippet.channelTitle,
+    }),
+    ...(!!snippet.thumbnails &&
+      typeof snippet.thumbnails === 'object' &&
+      'default' in snippet.thumbnails &&
+      typeof snippet.thumbnails.default === 'object' &&
+      snippet.thumbnails.default &&
+      'url' in snippet.thumbnails.default &&
+      typeof snippet.thumbnails.default.url === 'string' &&
+      snippet.thumbnails.default.url.startsWith('https://i.ytimg.com/') && {
+        thumbnail: snippet.thumbnails.default.url,
+      }),
     published: date(snippet.publishedAt),
   }
 }

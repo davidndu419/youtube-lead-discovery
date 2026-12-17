@@ -173,13 +173,26 @@ describe('Authenticated application shell', () => {
   })
 
   it('labels unfinished destinations honestly', async () => {
-    renderApp('/campaigns')
+    renderApp('/people')
 
-    expect(await screen.findByRole('heading', { name: 'Campaigns' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'People' })).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: 'Not implemented yet' }),
     ).toBeInTheDocument()
     expect(screen.queryByText(/mock campaign/i)).not.toBeInTheDocument()
+  })
+
+  it('offers a draft with a validated interval only for continuous monitoring', async () => {
+    const user = userEvent.setup()
+    renderApp('/campaigns/new')
+    const field = await screen.findByRole('spinbutton', {
+      name: 'Monitoring interval (minutes)',
+    })
+    expect(field).toHaveAttribute('min', '15')
+    expect(field).toHaveValue(60)
+    await user.selectOptions(screen.getByLabelText('Scan mode'), 'ONE_TIME')
+    expect(field).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Create draft' })).toBeEnabled()
   })
 
   it('opens and closes the mobile navigation dialog accessibly', async () => {

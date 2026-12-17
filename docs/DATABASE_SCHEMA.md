@@ -2,6 +2,14 @@
 
 ## Principles
 
+### Phase 3 campaign activation
+
+`20261216120000_phase3_campaigns.sql` adds `campaigns.paused_at`, `campaigns.stopped_at` and `campaign_videos.deactivated_at`. Composite foreign keys bind campaign, workspace, video and job. The existing unique campaign/video constraint rejects duplicate normalized IDs. Continuous intervals must be whole minutes between 15 and 10,080. One-time campaigns retain a null interval and aggregate next run.
+
+Active video rows retain their canonical URL, YouTube snippet metadata, scan result, error code, timestamps, checkpoint, watermark and counters. Channel titles and thumbnail URLs have field-level refresh policies. Deactivation preserves the row, comments and audit history. The partial due-work index covers eligible campaign videos. The existing workspace/video job index arbitrates competing scans, including scans for different campaigns.
+
+`private.campaign_enqueue`, `private.campaign_video_result`, `private.campaign_summary` and `private.campaign_tick` maintain job ownership, due timestamps and aggregate lifecycle. PostgreSQL stores absolute timestamps. The Pacific quota window remains independent of the interval clock.
+
 PostgreSQL is the source of truth for domain data, durable work, idempotency, quota accounting and audit evidence. UUID primary keys, timezone-aware timestamps, foreign keys, check constraints and explicit indexes are required. Enum-like values should use PostgreSQL enums only when migrations can safely evolve them; otherwise use checked text columns.
 
 All exposed workspace data is protected by RLS. A table either has `workspace_id` directly or is reachable through one required parent path. Service-only credential and project-quota tables are inaccessible to browser roles. Derived counters are updated transactionally or calculated; they are never trusted as the only record of fact.

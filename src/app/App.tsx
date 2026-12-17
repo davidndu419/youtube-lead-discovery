@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 
 import { AppShell } from '@/components/layout/AppShell'
+import { CampaignsPage } from '@/features/campaigns/CampaignsPage'
 import { AuthLayout } from '@/features/auth/AuthLayout'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { GuestRoute } from '@/features/auth/GuestRoute'
@@ -34,9 +35,13 @@ export function App() {
           {navigationItems
             .filter(
               (item) =>
-                !['/', '/settings', '/youtube-connection', '/quota-guard'].includes(
-                  item.path,
-                ),
+                ![
+                  '/',
+                  '/campaigns',
+                  '/settings',
+                  '/youtube-connection',
+                  '/quota-guard',
+                ].includes(item.path),
             )
             .map((item) => (
               <Route
@@ -46,6 +51,9 @@ export function App() {
               />
             ))}
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="campaigns" element={<CampaignsPage />} />
+          <Route path="campaigns/new" element={<CampaignsPage create />} />
+          <Route path="campaigns/:id" element={<CampaignsPage />} />
           <Route path="quota-guard" element={<QuotaGuardPage />} />
           <Route path="youtube-connection" element={<YouTubeConnectionPage />} />
           <Route path="*" element={<NotFoundPage />} />

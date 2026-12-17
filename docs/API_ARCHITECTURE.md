@@ -2,6 +2,16 @@
 
 ## Architectural stance
 
+### Campaign operations
+
+The authenticated `youtube` Edge Function exposes `campaignList`, `campaignDetail` and `campaignAction`. Reads resolve workspace membership and select display fields. Mutations require `campaigns.manage` and call service-only `phase3_action`, which rechecks the actor and locks the campaign. The draft UUID supports retried creation. The action and audit event commit together. Supported operations are create, edit, add, remove, start, pause, resume, stop and scanNow.
+
+Add normalizes the supplied URL and validates the canonical ID with `YouTubeApiGateway.video`. The `VIDEO_VALIDATION` admission charges a single catalogue-priced `videos.list` call under the project lock. It checks connection revision, workload controls, holds, allocations and the Pacific quota window. Regular scans retain Phase 2b reservations and per-page admission.
+
+The existing minute cron calls the campaign scheduler before the ticket dispatcher. Each eligible video gets an independent job. Contention with another campaign leaves the video due for a later tick. One-time completion includes partial and failed terminal outcomes. Continuous terminal results schedule another attempt from database time. Active interval edits recalculate pending recurrence from the last attempt. Claimed jobs keep their original settings.
+
+Pause, stop and deactivation fence leases and release unused reservations. Late responses cannot commit another page. Pause retains video checkpoints and releases the workspace-wide video lock. Resume can continue a recent interrupted cursor within the existing 15-minute validity window. Stop is terminal. Scan Now can run on active and completed campaigns. Global pause blocks dispatch and preserves the campaign’s logical state. The DEV scan form is restricted to authorized operators on the designated Cloud DEV project.
+
 Use a modular monolith around Supabase PostgreSQL and small Supabase Edge Functions. This keeps the first single-operator deployment simple while preserving explicit service boundaries. PostgreSQL is the system of record and durable coordination layer; browser requests never contain privileged provider credentials and never call YouTube write, AI or translation providers directly.
 
 ```text

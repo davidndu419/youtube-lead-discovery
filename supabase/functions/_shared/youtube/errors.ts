@@ -1,4 +1,25 @@
 const errors = {
+  DUPLICATE_VIDEO: [
+    409,
+    'CONFLICT',
+    false,
+    'This video already belongs to the campaign.',
+    'Choose another video.',
+  ],
+  NO_VIDEOS: [
+    400,
+    'VALIDATION',
+    false,
+    'Add at least one validated video before starting.',
+    'Open the Videos section.',
+  ],
+  INVALID_VIDEO_URL: [
+    400,
+    'VALIDATION',
+    false,
+    'Enter a YouTube video URL.',
+    'Paste a watch, Shorts, live, embed or youtu.be link.',
+  ],
   VIDEO_UNAVAILABLE: [
     404,
     'PROVIDER',

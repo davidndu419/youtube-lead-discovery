@@ -27,7 +27,7 @@ export interface DispatchContext {
   actorId: string
   correlationId: string
   revision: string
-  purpose: 'CONNECTION_VERIFY' | 'IDENTITY_CHECK' | 'SCAN'
+  purpose: 'CONNECTION_VERIFY' | 'IDENTITY_CHECK' | 'SCAN' | 'VIDEO_VALIDATION'
   scan?: { job: string; owner: string }
 }
 
@@ -171,7 +171,8 @@ export class YouTubeApiGateway {
         new URLSearchParams({
           part: 'snippet',
           id: video,
-          fields: 'items(id,snippet(title,channelId,publishedAt))',
+          fields:
+            'items(id,snippet(title,channelId,channelTitle,thumbnails(default(url)),publishedAt))',
         }),
         (body) => readVideo(body, video),
       )

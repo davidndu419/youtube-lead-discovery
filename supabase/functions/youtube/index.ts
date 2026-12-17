@@ -82,6 +82,12 @@ function database() {
   async function rpc<T = unknown>(name: string, parameters: Record<string, unknown>) {
     const { data, error } = await client.rpc(name, parameters)
     if (error) {
+      if (name === 'phase3_action') {
+        if (error.code === '23505') throw new YouTubeError('DUPLICATE_VIDEO')
+        if (error.code === 'P0001') throw asYouTubeError(error.message)
+        if (['23502', '23514', '22P02'].includes(error.code))
+          throw new YouTubeError('INVALID_REQUEST')
+      }
       if (error.code === '42501')
         throw new AuthorizationError(
           403,
@@ -524,16 +530,140 @@ export async function handleYoutube(request: Request) {
       typeof action !== 'string'
     )
       throw new YouTubeError('INVALID_REQUEST')
-    const capability = ['status', 'guard'].includes(action)
+    const capability = ['status', 'guard', 'campaignList', 'campaignDetail'].includes(
+      action,
+    )
       ? 'workspace.read'
-      : ['controls', 'control', 'reconcile', 'scan', 'cancelScan'].includes(action)
-        ? 'audit.read'
-        : 'integrations.manage'
+      : action === 'campaignAction'
+        ? 'campaigns.manage'
+        : ['controls', 'control', 'reconcile', 'scan', 'cancelScan'].includes(action)
+          ? 'audit.read'
+          : 'integrations.manage'
     const auth = await requireWorkspaceAuthorization(request, workspaceId, capability)
     const context = { workspaceId, actorId: auth.userId, correlationId }
     const db = database()
     let data: unknown
     switch (action) {
+      case 'campaignList':
+      case 'campaignDetail': {
+        const columns =
+          'id,name,description,status,scan_mode,monitoring_interval_minutes,created_at,last_scan_at,next_scan_at'
+        let query = db.client
+          .from('campaigns')
+          .select(columns)
+          .eq('workspace_id', workspaceId)
+          .order('created_at', { ascending: false })
+        if (action === 'campaignDetail') {
+          if (typeof body.id !== 'string' || !uuid.test(body.id))
+            throw new YouTubeError('INVALID_REQUEST')
+          query = query.eq('id', body.id)
+        }
+        const campaigns = await query
+        if (campaigns.error) throw new YouTubeError('INTERNAL')
+        if (action === 'campaignDetail' && !campaigns.data.length)
+          throw new YouTubeError('INVALID_REQUEST')
+        const ids = campaigns.data.map((c) => c.id)
+        const videos = ids.length
+          ? await db.client
+              .from('campaign_videos')
+              .select(
+                'id,campaign_id,youtube_video_id,video_title,video_channel_id,video_channel_title,thumbnail_url,video_url,deactivated_at,scan_status,comments_fetched,new_comments_inserted,last_scan_at,next_scan_at,last_error_code',
+              )
+              .eq('workspace_id', workspaceId)
+              .in('campaign_id', ids)
+              .order('created_at')
+          : { data: [], error: null }
+        const jobs =
+          action === 'campaignDetail'
+            ? await db.client
+                .from('scan_jobs')
+                .select(
+                  'id,youtube_video_id,status,created_at,finished_at,last_error_code,correlation_id',
+                )
+                .eq('workspace_id', workspaceId)
+                .eq('campaign_id', body.id)
+                .order('created_at', { ascending: false })
+                .limit(30)
+            : { data: [], error: null }
+        if (videos.error || jobs.error) throw new YouTubeError('INTERNAL')
+        data = { campaigns: campaigns.data, videos: videos.data, jobs: jobs.data }
+        break
+      }
+      case 'campaignAction': {
+        const { id, operation } = body
+        if (
+          typeof id !== 'string' ||
+          !uuid.test(id) ||
+          typeof operation !== 'string' ||
+          ![
+            'create',
+            'edit',
+            'add',
+            'remove',
+            'start',
+            'pause',
+            'resume',
+            'stop',
+            'scanNow',
+          ].includes(operation)
+        )
+          throw new YouTubeError('INVALID_REQUEST')
+        let input = parseInput(body.input ?? {})
+        if (['start', 'resume', 'scanNow', 'add'].includes(operation)) {
+          required('YOUTUBE_DATA_API_KEY')
+          const current = await status(db, context)
+          if (!current.quota) throw new YouTubeError('QUOTA_CONFIGURATION_MISSING')
+        }
+        if (operation === 'add') {
+          let video: string
+          try {
+            video = videoId(input.url)
+          } catch {
+            throw new YouTubeError('INVALID_VIDEO_URL')
+          }
+          const target = await db.client
+            .from('campaigns')
+            .select('id')
+            .eq('workspace_id', workspaceId)
+            .eq('id', id)
+            .maybeSingle()
+          if (target.error || !target.data) throw new YouTubeError('INVALID_REQUEST')
+          const existing = await db.client
+            .from('campaign_videos')
+            .select('id')
+            .eq('workspace_id', workspaceId)
+            .eq('campaign_id', id)
+            .eq('youtube_video_id', video)
+            .maybeSingle()
+          if (existing.error) throw new YouTubeError('INTERNAL')
+          if (existing.data) throw new YouTubeError('DUPLICATE_VIDEO')
+          const connection = await db.client
+            .from('youtube_connections')
+            .select('credential_revision')
+            .eq('workspace_id', workspaceId)
+            .eq('connection_status', 'CONNECTED')
+            .maybeSingle()
+          if (connection.error) throw new YouTubeError('INTERNAL')
+          if (!connection.data) throw new YouTubeError('REAUTHORIZATION_REQUIRED')
+          const metadata = await gateway(db).video(
+            {
+              ...context,
+              purpose: 'VIDEO_VALIDATION',
+              revision: connection.data.credential_revision,
+            },
+            { apiKey: async () => required('YOUTUBE_DATA_API_KEY') },
+            video,
+          )
+          input = { video, ...metadata }
+        }
+        data = await db.rpc('phase3_action', {
+          ...argumentsFor(context),
+          p_campaign: id,
+          p_action: operation,
+          p_input: input,
+        })
+        break
+      }
       case 'control':
         if (typeof body.paused !== 'boolean' || typeof body.control !== 'string')
           throw new YouTubeError('INVALID_REQUEST')
@@ -544,13 +674,38 @@ export async function handleYoutube(request: Request) {
         })
         data = { updated: true }
         break
-      case 'guard':
-        data = await db.rpc('phase2b_guard', {
+      case 'guard': {
+        const guard = await db.rpc<{ jobs: { id: string }[] }>('phase2b_guard', {
           p_workspace: workspaceId,
           p_actor: auth.userId,
           p_project: projectId(),
         })
+        const names = new Map<string, string>()
+        if (guard.jobs.length) {
+          const campaignJobs = await db.client
+            .from('scan_jobs')
+            .select('id,campaign:campaigns!scan_jobs_campaign_id_fkey(name)')
+            .eq('workspace_id', workspaceId)
+            .in(
+              'id',
+              guard.jobs.map((job) => job.id),
+            )
+            .not('campaign_id', 'is', null)
+          if (campaignJobs.error) throw new YouTubeError('INTERNAL')
+          for (const row of campaignJobs.data) {
+            const campaign = Array.isArray(row.campaign) ? row.campaign[0] : row.campaign
+            if (campaign?.name) names.set(row.id, campaign.name)
+          }
+        }
+        data = {
+          ...guard,
+          jobs: guard.jobs.map((job) => ({
+            ...job,
+            campaign_name: names.get(job.id) ?? null,
+          })),
+        }
         break
+      }
       case 'scan': {
         if (required('SUPABASE_URL') !== 'https://kpiiaivxihdnmalrevxn.supabase.co')
           throw new YouTubeError('METHOD_NOT_ACTIVE')
