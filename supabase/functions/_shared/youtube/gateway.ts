@@ -27,7 +27,12 @@ export interface DispatchContext {
   actorId: string
   correlationId: string
   revision: string
-  purpose: 'CONNECTION_VERIFY' | 'IDENTITY_CHECK' | 'SCAN' | 'VIDEO_VALIDATION'
+  purpose:
+    | 'CONNECTION_VERIFY'
+    | 'IDENTITY_CHECK'
+    | 'SCAN'
+    | 'VIDEO_VALIDATION'
+    | 'PROFILE_REFRESH'
   scan?: { job: string; owner: string }
 }
 
@@ -160,6 +165,26 @@ export class YouTubeApiGateway {
       readChannel,
     )
     return { channel, attempt, correlationId: context.correlationId }
+  }
+
+  async profile(context: DispatchContext, authorize: GatewayAuth, id: string) {
+    return (
+      await this.request(
+        context,
+        authorize,
+        'channels.list',
+        new URLSearchParams({
+          part: 'snippet',
+          id,
+          fields: 'items(id,snippet(title,thumbnails(default(url))))',
+        }),
+        (body) => {
+          const channel = readChannel(body)
+          if (channel.id !== id) throw new YouTubeError('UNEXPECTED_RESPONSE')
+          return channel
+        },
+      )
+    ).value
   }
 
   async video(context: DispatchContext, authorize: GatewayAuth, video: string) {

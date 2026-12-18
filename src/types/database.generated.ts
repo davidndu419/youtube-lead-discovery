@@ -1829,12 +1829,14 @@ export type Database = {
           created_at: string
           custom_url: string | null
           description: string | null
+          display_name: string | null
           first_discovered_at: string
           id: string
           last_discovered_at: string
           profile_data_status: string
           profile_fetched_at: string | null
           profile_last_refreshed_at: string | null
+          refresh_requested_at: string | null
           updated_at: string
           workspace_id: string
           youtube_channel_id: string
@@ -1850,12 +1852,14 @@ export type Database = {
           created_at?: string
           custom_url?: string | null
           description?: string | null
+          display_name?: string | null
           first_discovered_at?: string
           id?: string
           last_discovered_at?: string
           profile_data_status?: string
           profile_fetched_at?: string | null
           profile_last_refreshed_at?: string | null
+          refresh_requested_at?: string | null
           updated_at?: string
           workspace_id: string
           youtube_channel_id: string
@@ -1870,12 +1874,14 @@ export type Database = {
           created_at?: string
           custom_url?: string | null
           description?: string | null
+          display_name?: string | null
           first_discovered_at?: string
           id?: string
           last_discovered_at?: string
           profile_data_status?: string
           profile_fetched_at?: string | null
           profile_last_refreshed_at?: string | null
+          refresh_requested_at?: string | null
           updated_at?: string
           workspace_id?: string
           youtube_channel_id?: string
@@ -1893,10 +1899,13 @@ export type Database = {
       }
       potential_engagements: {
         Row: {
+          author_snapshot_at: string | null
           campaign_comment_id: string
           created_at: string
+          discovery_evaluation_id: string | null
           first_reply_state: string
           id: string
+          observed_author_name: string | null
           qualification_source: string
           qualified_at: string
           reviewed_at: string | null
@@ -1906,10 +1915,13 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          author_snapshot_at?: string | null
           campaign_comment_id: string
           created_at?: string
+          discovery_evaluation_id?: string | null
           first_reply_state?: string
           id?: string
+          observed_author_name?: string | null
           qualification_source: string
           qualified_at?: string
           reviewed_at?: string | null
@@ -1918,10 +1930,13 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          author_snapshot_at?: string | null
           campaign_comment_id?: string
           created_at?: string
+          discovery_evaluation_id?: string | null
           first_reply_state?: string
           id?: string
+          observed_author_name?: string | null
           qualification_source?: string
           qualified_at?: string
           reviewed_at?: string | null
@@ -1935,6 +1950,13 @@ export type Database = {
             columns: ['campaign_comment_id']
             isOneToOne: true
             referencedRelation: 'campaign_comments'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'potential_engagements_discovery_evaluation_id_fkey'
+            columns: ['discovery_evaluation_id']
+            isOneToOne: false
+            referencedRelation: 'campaign_comment_evaluations'
             referencedColumns: ['id']
           },
           {
@@ -3172,9 +3194,14 @@ export type Database = {
         Args: { p_campaign: string; p_profile: string }
         Returns: undefined
       }
+      backfill_prospects: { Args: { p_workspace: string }; Returns: Json }
       campaign_relevance: {
         Args: { p_campaign: string; p_filter?: string; p_offset?: number }
         Returns: Json
+      }
+      claim_person_refresh: {
+        Args: { p_actor: string; p_person: string; p_workspace: string }
+        Returns: string
       }
       ensure_user_workspace: {
         Args: Record<PropertyKey, never>
@@ -3429,9 +3456,26 @@ export type Database = {
         }
         Returns: string
       }
+      prospect_page: {
+        Args: {
+          p_campaign?: string
+          p_candidate?: string
+          p_filter?: string
+          p_kind: string
+          p_offset?: number
+          p_person?: string
+          p_search?: string
+          p_workspace: string
+        }
+        Returns: Json
+      }
       reprocess_campaign_comments: {
         Args: { p_campaign: string }
         Returns: Json
+      }
+      review_prospect: {
+        Args: { p_id: string; p_status: string; p_workspace: string }
+        Returns: undefined
       }
       save_keyword_draft: {
         Args: {

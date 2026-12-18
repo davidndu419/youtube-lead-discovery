@@ -2,6 +2,8 @@ type ServerLogLevel = 'debug' | 'info' | 'warn' | 'error'
 
 const secretKeyPattern = /token|secret|password|authorization|api[-_]?key/i
 
+function redact(value: Record<string, unknown>): Record<string, unknown>
+function redact(value: unknown): unknown
 function redact(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(redact)
   if (!value || typeof value !== 'object') return value

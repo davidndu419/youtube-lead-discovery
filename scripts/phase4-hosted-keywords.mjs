@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { chromium } from '@playwright/test'
+import { checkHostedProspects, fixtureChannel } from './phase5-hosted-prospects.mjs'
 
-export async function checkHostedKeywords({ owner, service, password }) {
+export async function checkHostedKeywords({ owner, service, password, readers }) {
   const workspace = owner.workspaceId
   assert.match(owner.user.email, /^phase1_.*@example\.invalid$/)
   const origin = process.argv.includes('--local-frontend')
@@ -28,6 +29,7 @@ export async function checkHostedKeywords({ owner, service, password }) {
           text_original: text,
           published_at: new Date().toISOString(),
           author_display_name: 'Fixture author',
+          author_channel_id: i === 0 ? fixtureChannel : null,
         })),
       )
       .select('id')
@@ -81,6 +83,32 @@ export async function checkHostedKeywords({ owner, service, password }) {
     assert.equal(await page.locator('blockquote').count(), 1)
     await page.getByRole('button', { name: 'Reprocess stored comments' }).click()
     await page.getByText('0 processed · 0 errors').waitFor()
+    if (process.argv.includes('--prospects')) {
+      await page.goto(origin + '/potential-engagements?campaign=' + id)
+      await page.getByRole('link', { name: 'Review candidate' }).click()
+      await page.getByRole('button', { name: 'Mark reviewed' }).click()
+      await page.getByText('Review saved.').waitFor()
+      await page.getByRole('button', { name: 'Dismiss', exact: true }).click()
+      await page.getByRole('button', { name: 'Restore to new' }).waitFor()
+      await page.getByRole('link', { name: 'View person' }).click()
+      await page
+        .getByRole('heading', { name: 'Campaigns and discovery history' })
+        .waitFor()
+      await page.getByRole('link', { name: 'All people' }).click()
+      await page.getByLabel('Search people').fill('Fixture author')
+      await page.getByRole('link', { name: 'Fixture author', exact: true }).waitFor()
+      console.info(
+        'Signed-in Phase 5 directory, person history and candidate review passed.',
+      )
+      await checkHostedProspects({
+        readers,
+        owner,
+        service,
+        workspace,
+        firstCampaign: id,
+        source: comments.data[0].id,
+      })
+    }
     console.info(
       'Signed-in Phase 4 browser acceptance passed: 2 stored comments, 1 relevant, 1 excluded, 0 duplicate evaluations.',
     )

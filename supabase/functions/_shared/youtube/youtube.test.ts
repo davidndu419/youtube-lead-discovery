@@ -163,6 +163,26 @@ describe('YouTube API gateway', () => {
     }
   }
 
+  it('refreshes one known channel through quota admission and validates the returned ID', async () => {
+    const { admit, finish, dispatch, gateway } = setup()
+    const refresh = { ...context, purpose: 'PROFILE_REFRESH' as const }
+    const auth = { apiKey: () => Promise.resolve('fixture') }
+    dispatch.mockResolvedValueOnce(Response.json({ items: [channel] }))
+    expect(await gateway.profile(refresh, auth, channel.id)).toMatchObject({
+      id: channel.id,
+      title: 'Fixture Channel',
+    })
+    expect(admit).toHaveBeenCalledExactlyOnceWith(refresh, 'channels.list')
+    expect(new URL(String(dispatch.mock.calls[0]?.[0])).searchParams.get('id')).toBe(
+      channel.id,
+    )
+    expect(finish).toHaveBeenCalledTimes(1)
+    dispatch.mockResolvedValueOnce(Response.json({ items: [channel] }))
+    await expect(
+      gateway.profile(refresh, auth, 'UC' + 'A'.repeat(22)),
+    ).rejects.toMatchObject({ code: 'UNEXPECTED_RESPONSE' })
+  })
+
   it('dispatches one authenticated identity request and links its outcome to the admission', async () => {
     const { admit, finish, dispatch, gateway } = setup({ decision: 'ALLOW_WITH_WARNING' })
     dispatch.mockResolvedValue(Response.json({ items: [channel] }))

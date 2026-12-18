@@ -151,3 +151,7 @@ All pre-code gates were approved on 2026-11-19:
 4. Exact top-level-thread response activation semantics are accepted.
 5. Field-level retention review is accepted and remains a production gate.
 6. The modular monolith and PostgreSQL durable-job approach are accepted.
+
+## Phase 5 scope decision, 2026-12-18
+
+The approved implementation brief moves identity, cross-campaign discovery history and candidate review into Phase 5. The earlier Phase 5 publishing proposal is deferred. Per-campaign-comment candidates preserve multiple relevant comments from a single author and retain their original evaluation after reprocessing. The product permits unresolved candidates and restricts People creation to channels observed on qualifying sources.

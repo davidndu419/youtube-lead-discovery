@@ -42,7 +42,11 @@ export function CampaignRelevance({ id }: { id: string }) {
         .parse(await keywordRequest('reprocess_campaign_comments', { p_campaign: id }))
       return processed + ' processed · ' + errors + ' errors'
     },
-    onSuccess: () => cache.invalidateQueries({ queryKey: key }),
+    onSuccess: () =>
+      Promise.all([
+        cache.invalidateQueries({ queryKey: key }),
+        cache.invalidateQueries({ queryKey: ['prospects', workspace?.id] }),
+      ]),
   })
   const data = review.data
   const summary = data?.summary

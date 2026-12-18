@@ -17,6 +17,7 @@ import { YouTubeConnectionPage } from '@/features/youtube/YouTubeConnectionPage'
 import { QuotaGuardPage } from '@/features/youtube/QuotaGuardPage'
 
 import { KeywordManagement } from '@/features/keywords/KeywordManagement'
+import { ProspectDirectory } from '@/features/prospects/ProspectDirectory'
 import { navigationItems } from './navigation'
 
 export function App() {
@@ -40,6 +41,8 @@ export function App() {
                   '/',
                   '/campaigns',
                   '/keyword-management',
+                  '/people',
+                  '/potential-engagements',
                   '/settings',
                   '/youtube-connection',
                   '/quota-guard',
@@ -53,6 +56,11 @@ export function App() {
               />
             ))}
           <Route path="keyword-management/:id?" element={<KeywordManagement />} />
+          <Route path="people/:id?" element={<ProspectDirectory kind="people" />} />
+          <Route
+            path="potential-engagements/:id?"
+            element={<ProspectDirectory kind="candidates" />}
+          />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="campaigns" element={<CampaignsPage />} />
           <Route path="campaigns/new" element={<CampaignsPage create />} />

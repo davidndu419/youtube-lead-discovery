@@ -81,3 +81,7 @@ For each completed change, record:
 - Known limitations when they materially affect use.
 
 Do not use the changelog as a substitute for `TESTING_LOG.md`, migration files or incident records.
+
+## 2026-12-18 — People and Potential Engagements
+
+Relevant campaign comments now produce reviewable candidates. People have workspace-wide channel identities, campaign memberships, discovery timelines and a prior-engagement indicator. Campaign detail links to filtered directories. Authorized reviewers can mark, dismiss or restore a candidate, backfill stored qualifications and refresh a public channel profile.

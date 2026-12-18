@@ -115,3 +115,7 @@ The first usable release completes the entire loop: authenticate, connect YouTub
 - `CHANGELOG.md`: dated, user-visible and architecture-significant changes. Update in every completed feature change.
 - `TESTING_LOG.md`: commands, environment, results, failures, evidence and unresolved gaps. Append after every validation run; do not rewrite failed history.
 - `ARCHITECTURE_REVIEW.md`: decisions, risks, ambiguities and recommended resolutions. Close concerns by recording the accepted resolution, not deleting the original concern.
+
+## 2026-12-18 Phase 5 scope
+
+The approved Phase 5 brief delivers People and Potential Engagement review. It supersedes the older phase numbering for this delivery. Publishing, AI, translation, monitoring and notifications require separate authorization. The Phase 5 release uses the existing Cloud DEV project and frontend alias.

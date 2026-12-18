@@ -79,6 +79,10 @@ begin
  assert exists(select from public.audit_logs where action='keyword.entries_changed' and target_id=v1);
  assert exists(select from public.audit_logs where action='campaign.profile_assigned' and target_id=c);
  assert not exists(select from public.people where workspace_id=w);
- assert not exists(select from public.potential_engagements where workspace_id=w);
+ -- The three original qualifications remain traceable after v2 filters every comment.
+ assert (select count(*)=3 from public.potential_engagements pe
+ join public.campaign_comment_evaluations e on e.id=pe.discovery_evaluation_id
+ where pe.workspace_id=w and e.version_id=v1 and e.result='RELEVANT');
+ assert (select count(*)=3 from public.potential_engagements where workspace_id=w);
 end $$;
 rollback;

@@ -534,7 +534,7 @@ export async function handleYoutube(request: Request) {
       action,
     )
       ? 'workspace.read'
-      : action === 'campaignAction'
+      : ['campaignAction', 'refreshPerson'].includes(action)
         ? 'campaigns.manage'
         : ['controls', 'control', 'reconcile', 'scan', 'cancelScan'].includes(action)
           ? 'audit.read'
@@ -544,6 +544,51 @@ export async function handleYoutube(request: Request) {
     const db = database()
     let data: unknown
     switch (action) {
+      case 'refreshPerson': {
+        if (typeof body.id !== 'string' || !uuid.test(body.id))
+          throw new YouTubeError('INVALID_REQUEST')
+        const connection = await db.client
+          .from('youtube_connections')
+          .select('credential_revision')
+          .eq('workspace_id', workspaceId)
+          .eq('connection_status', 'CONNECTED')
+          .maybeSingle()
+        if (!connection.data) throw new YouTubeError('REAUTHORIZATION_REQUIRED')
+        const channelId = await db.rpc<string | null>('claim_person_refresh', {
+          p_workspace: workspaceId,
+          p_actor: auth.userId,
+          p_person: body.id,
+        })
+        if (!channelId) {
+          data = { refreshed: false }
+          break
+        }
+        const channel = await gateway(db).profile(
+          {
+            ...context,
+            purpose: 'PROFILE_REFRESH',
+            revision: connection.data.credential_revision,
+          },
+          { apiKey: async () => required('YOUTUBE_DATA_API_KEY') },
+          channelId,
+        )
+        const saved = await db.client
+          .from('people')
+          .update({
+            channel_title: channel.title,
+            avatar_url: channel.avatarUrl,
+            profile_data_status: 'AVAILABLE',
+            profile_last_refreshed_at: new Date().toISOString(),
+          })
+          .eq('workspace_id', workspaceId)
+          .eq('id', body.id)
+          .eq('youtube_channel_id', channel.id)
+          .select('id')
+          .single()
+        if (saved.error) throw new YouTubeError('INTERNAL')
+        data = { refreshed: true }
+        break
+      }
       case 'campaignList':
       case 'campaignDetail': {
         const columns =

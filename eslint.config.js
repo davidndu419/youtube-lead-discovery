@@ -14,6 +14,7 @@ export default tseslint.config(
   {
     ignores: [
       'dist',
+      '.vercel/output',
       'coverage',
       'playwright-report',
       'test-results',
