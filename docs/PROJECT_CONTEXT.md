@@ -123,3 +123,7 @@ The approved Phase 5 brief delivers People and Potential Engagement review. It s
 ## Phase 8 public conversations
 
 Manual outreach starts with a reviewed, currently relevant candidate and a resolved channel identity. The workspace owner manages Google consent. Owners and admins can submit replies, and workspace members can read conversations and their own notifications. First publication records engagement and starts monitoring. Activation requires a later public reply by the tracked channel, distinct from the operator, under the same top-level comment. Each provider reply ID contributes at most one inbound message per conversation.
+
+## Revised sequence ? December 24, 2026
+
+Phase 6 AI Mode precedes Phase 7 translation, Phase 9 remaining controls, retention and compliance, Phase 10 hardening and release preparation, Phase 11 comprehensive usability redesign and Phase 12 end-to-end acceptance. Finish development and redesign before manual acceptance. Phase 8 implementation stands with controlled publishing and activation still pending. Maintain cloud, GitHub and Vercel parity each phase. See [Phase 6 controls and the deferred acceptance register](PHASE6.md).

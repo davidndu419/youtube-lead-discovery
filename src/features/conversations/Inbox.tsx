@@ -226,6 +226,7 @@ const conversation = z.object({
 const message = z.object({
   id: z.string(),
   sender_type: z.string(),
+  authorship: z.string().nullish(),
   original_text: z.string(),
   published_at: z.string(),
   publication_status: z.string(),
@@ -281,7 +282,11 @@ function Timeline({ id, active }: { id: string; active: boolean }) {
                 : 'max-w-[85%] self-start rounded-xl bg-slate-100 p-3'
             }
           >
-            <strong>{m.sender_type === 'OPERATOR' ? 'You · Manual' : 'Prospect'}</strong>
+            <strong>
+              {m.sender_type === 'OPERATOR'
+                ? 'You · ' + (m.authorship ?? 'Manual')
+                : 'Prospect'}
+            </strong>
             <p className="break-words whitespace-pre-wrap">{m.original_text}</p>
             <small>
               {date(m.published_at)} · {human(m.publication_status)}

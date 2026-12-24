@@ -204,6 +204,7 @@ export type Database = {
       app_settings: {
         Row: {
           ai_fallback_provider: string | null
+          ai_limit: number
           ai_mode_default: string
           ai_primary_provider: string | null
           automatic_ai_fallback: boolean
@@ -214,6 +215,8 @@ export type Database = {
           global_auto_publish_enabled: boolean
           global_publish_pause: boolean
           manual_score_threshold: number
+          pause_classification: boolean
+          pause_generation: boolean
           preferred_language: string
           translation_enabled: boolean
           translation_provider: string | null
@@ -223,6 +226,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           ai_fallback_provider?: string | null
+          ai_limit?: number
           ai_mode_default?: string
           ai_primary_provider?: string | null
           automatic_ai_fallback?: boolean
@@ -233,6 +237,8 @@ export type Database = {
           global_auto_publish_enabled?: boolean
           global_publish_pause?: boolean
           manual_score_threshold?: number
+          pause_classification?: boolean
+          pause_generation?: boolean
           preferred_language?: string
           translation_enabled?: boolean
           translation_provider?: string | null
@@ -241,6 +247,7 @@ export type Database = {
         }
         Update: {
           ai_fallback_provider?: string | null
+          ai_limit?: number
           ai_mode_default?: string
           ai_primary_provider?: string | null
           automatic_ai_fallback?: boolean
@@ -251,6 +258,8 @@ export type Database = {
           global_auto_publish_enabled?: boolean
           global_publish_pause?: boolean
           manual_score_threshold?: number
+          pause_classification?: boolean
+          pause_generation?: boolean
           preferred_language?: string
           translation_enabled?: boolean
           translation_provider?: string | null
@@ -379,10 +388,12 @@ export type Database = {
       campaign_comments: {
         Row: {
           ai_classification: string | null
+          ai_current: string | null
           ai_reason: string | null
           campaign_id: string
           comment_id: string
           created_at: string
+          decision_source: string
           first_reply_status: string
           id: string
           keyword_profile_version_id: string | null
@@ -399,10 +410,12 @@ export type Database = {
         ComputedFields: never
         Insert: {
           ai_classification?: string | null
+          ai_current?: string | null
           ai_reason?: string | null
           campaign_id: string
           comment_id: string
           created_at?: string
+          decision_source?: string
           first_reply_status?: string
           id?: string
           keyword_profile_version_id?: string | null
@@ -418,10 +431,12 @@ export type Database = {
         }
         Update: {
           ai_classification?: string | null
+          ai_current?: string | null
           ai_reason?: string | null
           campaign_id?: string
           comment_id?: string
           created_at?: string
+          decision_source?: string
           first_reply_status?: string
           id?: string
           keyword_profile_version_id?: string | null
@@ -688,6 +703,8 @@ export type Database = {
       }
       campaigns: {
         Row: {
+          ai_context: NonNullable<Json>
+          ai_revision: number
           auto_fallback_enabled: boolean
           completed_at: string | null
           created_at: string
@@ -722,6 +739,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ai_context?: NonNullable<Json>
+          ai_revision?: number
           auto_fallback_enabled?: boolean
           completed_at?: string | null
           created_at?: string
@@ -755,6 +774,8 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          ai_context?: NonNullable<Json>
+          ai_revision?: number
           auto_fallback_enabled?: boolean
           completed_at?: string | null
           created_at?: string
@@ -2423,6 +2444,7 @@ export type Database = {
       }
       reply_jobs: {
         Row: {
+          ai_origin: string | null
           attempt_count: number
           authorization_revision: string | null
           campaign_id: string
@@ -2458,6 +2480,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ai_origin?: string | null
           attempt_count?: number
           authorization_revision?: string | null
           campaign_id: string
@@ -2492,6 +2515,7 @@ export type Database = {
           youtube_published_comment_id?: string | null
         }
         Update: {
+          ai_origin?: string | null
           attempt_count?: number
           authorization_revision?: string | null
           campaign_id?: string
@@ -3551,6 +3575,14 @@ export type Database = {
           p_workspace: string
         }
         Returns: string
+      }
+      phase6: {
+        Args: { p_action?: string; p_data?: Json; p_workspace: string }
+        Returns: Json
+      }
+      phase6_worker: {
+        Args: { op: string; p?: Json; ticket: string }
+        Returns: Json
       }
       phase8_admit: {
         Args: {

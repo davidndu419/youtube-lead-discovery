@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
+import { AIControl } from '@/features/ai/AIControl'
 import { getSupabaseClient } from '@/lib/supabase'
 import { useWorkspace } from '@/features/workspace/WorkspaceProvider'
 import { youtubeAction } from '@/features/youtube/youtube-api'
@@ -534,6 +535,7 @@ export function ProspectDirectory({ kind }: { kind: Kind }) {
         ) : (
           <div key={row.id} className="space-y-4">
             <Opportunity row={row} detail={!!id} />
+            {id && <AIControl candidate={id} />}
             {id && row.last_engaged && row.person_id && (
               <OutreachHistory id={row.person_id} />
             )}

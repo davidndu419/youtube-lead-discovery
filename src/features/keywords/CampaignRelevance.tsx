@@ -1,3 +1,4 @@
+import { AIControl } from '@/features/ai/AIControl'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -58,6 +59,7 @@ export function CampaignRelevance({ id }: { id: string }) {
   return (
     <Card className="space-y-3 p-5">
       <h2 className="text-xl font-semibold">Comment relevance</h2>
+      <AIControl campaign={id} />
       {review.isLoading && <p>Loading relevance results…</p>}
       {(review.error ?? profiles.error ?? details.error) && (
         <p role="alert">Relevance data could not be loaded.</p>
@@ -132,6 +134,9 @@ export function CampaignRelevance({ id }: { id: string }) {
                 {r.source === 'legacy_page' && ' · From stored campaign video'}
               </p>
               <blockquote>{r.body}</blockquote>
+              <p>
+                {r.decision_source} {r.ai_reason}
+              </p>
               <strong>
                 {{
                   RELEVANT: 'Relevant',
@@ -143,8 +148,8 @@ export function CampaignRelevance({ id }: { id: string }) {
               {r.explanation && (
                 <>
                   <p>
-                    {r.profile} · Version {r.version_number} · Score {r.score} · Threshold{' '}
-                    {r.threshold}
+                    {r.profile} · Version {r.version_number} · Manual score {r.score} ·
+                    Threshold {r.threshold}
                   </p>
                   <p>{r.explanation.reason}</p>
                   <ul>

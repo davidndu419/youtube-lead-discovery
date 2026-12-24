@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 
 import { AppShell } from '@/components/layout/AppShell'
+import { AIControl } from '@/features/ai/AIControl'
 import { CampaignsPage } from '@/features/campaigns/CampaignsPage'
 import { AuthLayout } from '@/features/auth/AuthLayout'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
@@ -44,6 +45,7 @@ export function App() {
                   '/keyword-management',
                   '/people',
                   '/potential-engagements',
+                  '/ai-control-centre',
                   '/conversations',
                   '/notifications',
                   '/settings',
@@ -65,6 +67,7 @@ export function App() {
             element={<ProspectDirectory kind="candidates" />}
           />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="ai-control-centre" element={<AIControl />} />
           <Route path="conversations/:id?" element={<Conversations />} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="campaigns" element={<CampaignsPage />} />

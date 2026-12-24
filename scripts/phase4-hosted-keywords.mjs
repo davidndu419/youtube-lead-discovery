@@ -109,6 +109,10 @@ export async function checkHostedKeywords({ owner, service, password, readers })
         source: comments.data[0].id,
       })
     }
+    if (process.argv.includes('--ai')) {
+      const { checkHostedAI } = await import('./phase6-hosted-ai.mjs')
+      await checkHostedAI({ page, origin, id, owner, readers, workspace })
+    }
     console.info(
       'Signed-in Phase 4 browser acceptance passed: 2 stored comments, 1 relevant, 1 excluded, 0 duplicate evaluations.',
     )

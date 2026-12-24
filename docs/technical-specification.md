@@ -2607,3 +2607,7 @@ pipeline, then keep keyword matching, AI evaluation, Manual scoring,
 translation, publishing, People records and conversation monitoring as
 independent but connected services. This is what will let the
 application grow without making one feature dependent on another.
+
+## Phase 6 implementation amendment
+
+The [Phase 6 rollout](PHASE6.md) governs workspace AI behavior. Only enabled positive matches with no hard exclusion reach AI. A low deterministic score never vetoes AI. Operators supply multilingual keywords and the original public text is evaluated in its language. Valid classifications are RELEVANT and NOT_RELEVANT with a concise observable explanation. Errors are separate operational states. AI makes no sales predictions. Initial replies alone support AI suggestions. Automatic dispatch remains disabled pending safety acceptance.

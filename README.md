@@ -193,3 +193,7 @@ Vercel hosts the frontend, and Supabase Edge Functions handle privileged operati
 ## Manual public engagement
 
 Review a qualified Potential Engagement, mark it reviewed, then write and save a draft. The workspace owner can enable reply consent in YouTube Connection. A publisher can then submit a manual public reply when Quota Guard permits it. Accepted submissions enter a durable queue. The Conversations page opens a timeline after the tracked prospect responds in the same public thread. Notifications link to the corresponding timeline. Controlled live acceptance is open.
+
+## AI Control Centre
+
+See [Phase 6 setup, provider policy and live acceptance](docs/PHASE6.md). Run `npm run check:ai-boundary` and `deno test supabase/functions/_shared/ai_test.ts` alongside `npm run check`. The Phase 6 rollback fixture needs no provider credentials. Live AI and automatic publishing are locked.

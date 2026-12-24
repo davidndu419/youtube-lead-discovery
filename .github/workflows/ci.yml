@@ -45,6 +45,13 @@ jobs:
 
       - name: Enforce the YouTube API transport boundary
         run: npm run check:youtube-boundary
+      - name: Check AI transport boundary
+        run: npm run check:ai-boundary
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test AI gateway with synthetic responses
+        run: deno test supabase/functions/_shared/ai_test.ts
 
   # Hosted integration and deployment workflows are intentionally separate from
   # ordinary PR validation and require a protected, explicitly targeted DEV environment.

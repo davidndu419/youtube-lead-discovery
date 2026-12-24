@@ -1,0 +1,21 @@
+## Phase 6 rollout · 24 December 2026
+
+The active deployment uses Supabase project `kpiiaivxihdnmalrevxn` and https://youtube-lead-discovery.vercel.app. Treat the production-labelled project as shared infrastructure. Verify the reference, review and dry-run migrations, test with isolated fixtures, deploy functions and workers, push GitHub main and verify the Vercel production alias for each approved phase. No Google Cloud scope change is needed for Phase 6.
+
+### Operator workflow
+
+AI starts off and publishing defaults to Manual. Owners and admins configure AI Control Centre. Select Gemini or Groq first, set the rolling request ceiling and optionally allow deterministic fallback. Configure campaign guidance and language-specific positive keywords. Use explicit reprocessing for stored comments. AI classification and reply generation pause independently. Turning AI off cancels outstanding work, discards late results and restores pending comments to manual evidence. Completed history stays intact.
+
+Live AI is blocked. With fallback enabled a blocked classification uses the Phase 4 score. Otherwise it waits for reprocessing. Manual scanning, manual composition and human conversation replies remain independent. A relevant AI classification enters the existing Phase 5 candidate workflow. Mark a resolved candidate reviewed and explicitly request a first reply in Approval Required or Automatic mode. Review the public text, edit, reject or regenerate. Approval Required submits the exact displayed text through Phase 8. A submitted version is frozen. Duplicate approvals cannot enqueue another job. Automatic remains locked even with global permission. No autonomous follow-up, separate translation service or change to the prospect-response activation rule.
+
+### Model and policy review
+
+Documentation checked 2026-12-24. The model allowlist is limited to Gemini `gemini-3.1-flash-lite` and Groq `openai/gpt-oss-20b`. Both appear in free-tier documentation. Neither a model name nor a valid API key establishes free-only billing. Provider limits can change and account-level usage can include other clients.
+
+- Gemini [pricing](https://ai.google.dev/gemini-api/docs/pricing), [billing](https://ai.google.dev/gemini-api/docs/billing), [limits](https://ai.google.dev/gemini-api/docs/rate-limits), [authentication](https://ai.google.dev/gemini-api/docs/api-key), [generation](https://ai.google.dev/gemini-api/docs/generate-content), [structured output](https://ai.google.dev/gemini-api/docs/structured-output), [tokens](https://ai.google.dev/gemini-api/docs/tokens) and [terms](https://ai.google.dev/gemini-api/terms). Unpaid processing can involve product improvement and human review.
+- Groq [free plan and limits](https://console.groq.com/docs/rate-limits), [billing](https://console.groq.com/docs/billing-faqs), [authentication](https://console.groq.com/docs/quickstart), [structured outputs](https://console.groq.com/docs/structured-outputs), [usage metadata](https://console.groq.com/docs/api-reference) and [data handling](https://console.groq.com/docs/your-data). Check retention exceptions and organization controls.
+- YouTube [developer policies](https://developers.google.com/youtube/terms/developer-policies) and [compliance guide](https://developers.google.com/youtube/terms/developer-policies-guide). External processing, derived data and retention permission have not been established. Keep the gateway locked pending documented authorization, enforceable no-billing evidence and retention controls. Configure only server-side Supabase Edge secrets `GEMINI_API_KEY` and `GROQ_API_KEY` for approved free-only accounts. Keys alone cannot release either lock. No keys belong in Vite, settings, logs or commits.
+
+### Deferred acceptance register
+
+Phase 12 still needs Google write consent, controlled first publication, a same-thread tracked prospect response, real conversation activation and notification, both live free-tier classifications, live provider failover, real multilingual use, real first-draft review, controlled approval publication, separately safety-approved automatic publication and comprehensive operator usability acceptance. None has passed by simulation.

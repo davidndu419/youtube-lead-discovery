@@ -89,3 +89,7 @@ Relevant campaign comments now produce reviewable candidates. People have worksp
 ## 2026-12-23 — Manual public YouTube engagement
 
 Added progressive reply consent, manual drafts, quota-reserved publishing, uncertain-publication reconciliation, durable public-thread polling, prospect-response activation, conversation timelines and in-app response notifications. Controlled real-provider acceptance remains open.
+
+## 2026-12-24 ? Phase 6
+
+Added workspace AI controls, campaign instructions, a leased evaluation queue, Gemini and Groq adapters, request accounting, deterministic fallback and human-reviewed first drafts. Preserved Phase 8 manual replies and conversation activation. See [operational limits](PHASE6.md).

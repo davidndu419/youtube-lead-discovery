@@ -701,3 +701,7 @@ The release satisfies the specification's 20-item definition of done and accepta
 ## 2026-12-23 Phase 8 delivery status
 
 The December Phase 8 brief includes manual publishing previously deferred from Phase 5. Database jobs, progressive consent, public-thread monitoring, the inbox and response notifications are implemented. Controlled first publication, write consent and a subsequent response from a distinct consenting channel remain live acceptance gates. Phase 6 awaits separate approval.
+
+## Revised sequence ? December 24, 2026
+
+Phase 6 AI Mode precedes Phase 7 translation, Phase 9 remaining controls, retention and compliance, Phase 10 hardening and release preparation, Phase 11 comprehensive usability redesign and Phase 12 end-to-end acceptance. Finish development and redesign before manual acceptance. Phase 8 implementation stands with controlled publishing and activation still pending. Maintain cloud, GitHub and Vercel parity each phase. See [Phase 6 controls and the deferred acceptance register](PHASE6.md).

@@ -53,6 +53,8 @@ export const reviewSchema = z.object({
       source: z.string(),
       video: z.string(),
       result: z.string(),
+      decision_source: z.string().optional(),
+      ai_reason: z.string().nullish(),
       profile: z.string().nullable(),
       version_number: z.number().nullable(),
       score: z.number().nullable(),

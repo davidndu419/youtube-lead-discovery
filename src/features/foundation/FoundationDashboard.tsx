@@ -2,6 +2,7 @@ import { ArrowRight, Database, ShieldCheck, UserRoundCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/Button'
+import { AIControl } from '@/features/ai/AIControl'
 import { Card } from '@/components/ui/Card'
 import { StatusPill } from '@/components/ui/StatusPill'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -57,6 +58,7 @@ export function FoundationDashboard() {
         </div>
       </section>
 
+      <AIControl summary />
       <section aria-labelledby="foundation-capabilities">
         <h2
           className="text-sm font-semibold tracking-wider text-slate-500 uppercase"
