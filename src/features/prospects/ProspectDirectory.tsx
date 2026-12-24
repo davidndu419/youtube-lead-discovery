@@ -7,6 +7,7 @@ import { useWorkspace } from '@/features/workspace/WorkspaceProvider'
 import { youtubeAction } from '@/features/youtube/youtube-api'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
+import { OutreachHistory, ReplyComposer } from '@/features/conversations/Inbox'
 import type { Database } from '@/types/database.generated'
 
 type Args = Database['public']['Functions']['prospect_page']['Args']
@@ -527,11 +528,22 @@ export function ProspectDirectory({ kind }: { kind: Kind }) {
         'youtube_channel_id' in row ? (
           <div key={row.id} className="space-y-4">
             <Identity row={row} detail={!!id} />
+            {id && row.last_engaged && <OutreachHistory id={id} />}
             {id && <Related personId={id} />}
           </div>
         ) : (
           <div key={row.id} className="space-y-4">
             <Opportunity row={row} detail={!!id} />
+            {id && row.last_engaged && row.person_id && (
+              <OutreachHistory id={row.person_id} />
+            )}
+            {id &&
+              row.status === 'REVIEWED' &&
+              row.result === 'RELEVANT' &&
+              row.person_id &&
+              !row.active_conversation && (
+                <ReplyComposer id={id} prior={!!row.last_engaged} />
+              )}
             {id && row.person_id && (
               <Related personId={row.person_id} campaign={row.campaign_id} exclude={id} />
             )}

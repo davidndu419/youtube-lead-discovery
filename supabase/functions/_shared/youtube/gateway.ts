@@ -33,6 +33,9 @@ export interface DispatchContext {
     | 'SCAN'
     | 'VIDEO_VALIDATION'
     | 'PROFILE_REFRESH'
+    | 'PUBLISH'
+    | 'MONITOR'
+  engagement?: { job: string; owner: string }
   scan?: { job: string; owner: string }
 }
 
@@ -47,7 +50,12 @@ export interface Outcome {
 export interface QuotaLedger {
   admit(
     context: DispatchContext,
-    method: 'channels.list' | 'videos.list' | 'commentThreads.list' | 'comments.list',
+    method:
+      | 'channels.list'
+      | 'videos.list'
+      | 'commentThreads.list'
+      | 'comments.list'
+      | 'comments.insert',
     preflightError?: YouTubeErrorCode,
   ): Promise<Admission>
   finish(id: string, outcome: Outcome): Promise<void>
@@ -63,6 +71,8 @@ function providerError(status: number, body: unknown) {
     ? details.map((entry) => object(entry).reason)
     : []
   if (reasons.includes('commentsDisabled')) return new YouTubeError('COMMENTS_DISABLED')
+  if (reasons.includes('parentCommentNotFound') || reasons.includes('commentNotFound'))
+    return new YouTubeError('THREAD_UNAVAILABLE')
   if (reasons.includes('invalidPageToken')) return new YouTubeError('INVALID_PAGE_TOKEN')
   if (reasons.includes('videoNotFound')) return new YouTubeError('VIDEO_UNAVAILABLE')
   if (reasons.includes('quotaExceeded') || reasons.includes('dailyLimitExceeded'))
@@ -245,12 +255,45 @@ export class YouTubeApiGateway {
     ).value
   }
 
+  async publish(
+    context: DispatchContext,
+    authorize: () => Promise<string>,
+    parent: string,
+    text: string,
+    operator: string,
+  ) {
+    return (
+      await this.request(
+        context,
+        authorize,
+        'comments.insert',
+        new URLSearchParams({ part: 'snippet' }),
+        (body) => {
+          const item = object(body)
+          const snippet = object(item.snippet)
+          if (
+            typeof item.id !== 'string' ||
+            !item.id ||
+            snippet.parentId !== parent ||
+            object(snippet.authorChannelId).value !== operator ||
+            typeof snippet.publishedAt !== 'string' ||
+            !Number.isFinite(Date.parse(snippet.publishedAt))
+          )
+            throw new YouTubeError('UNEXPECTED_RESPONSE')
+          return { id: item.id, published: snippet.publishedAt }
+        },
+        { snippet: { parentId: parent, textOriginal: text } },
+      )
+    ).value
+  }
+
   private async request<T>(
     context: DispatchContext,
     authorize: GatewayAuth,
     method: Parameters<QuotaLedger['admit']>[1],
     params: URLSearchParams,
     parse: (body: unknown) => T,
+    payload?: Record<string, unknown>,
   ) {
     let headers: Record<string, string> | undefined
     const requestParams = new URLSearchParams(params)
@@ -286,7 +329,9 @@ export class YouTubeApiGateway {
           '?' +
           requestParams,
         {
-          headers,
+          headers: payload ? { ...headers, 'Content-Type': 'application/json' } : headers,
+          method: payload ? 'POST' : 'GET',
+          body: payload ? JSON.stringify(payload) : undefined,
           signal,
           redirect: 'error',
         },

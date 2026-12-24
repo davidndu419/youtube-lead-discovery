@@ -44,7 +44,7 @@ export async function stateHash(state: string) {
   )
 }
 
-export async function createOAuthRequest(config: GoogleConfig) {
+export async function createOAuthRequest(config: GoogleConfig, enableReplies = false) {
   const state = base64url(crypto.getRandomValues(new Uint8Array(32)))
   const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)))
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth')
@@ -52,7 +52,7 @@ export async function createOAuthRequest(config: GoogleConfig) {
     client_id: config.clientId,
     redirect_uri: config.redirectUri,
     response_type: 'code',
-    scope: readScope,
+    scope: enableReplies ? [readScope, replyScope].join(' ') : readScope,
     access_type: 'offline',
     include_granted_scopes: 'true',
     prompt: 'consent select_account',

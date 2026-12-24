@@ -85,3 +85,7 @@ Do not use the changelog as a substitute for `TESTING_LOG.md`, migration files o
 ## 2026-12-18 — People and Potential Engagements
 
 Relevant campaign comments now produce reviewable candidates. People have workspace-wide channel identities, campaign memberships, discovery timelines and a prior-engagement indicator. Campaign detail links to filtered directories. Authorized reviewers can mark, dismiss or restore a candidate, backfill stored qualifications and refresh a public channel profile.
+
+## 2026-12-23 — Manual public YouTube engagement
+
+Added progressive reply consent, manual drafts, quota-reserved publishing, uncertain-publication reconciliation, durable public-thread polling, prospect-response activation, conversation timelines and in-app response notifications. Controlled real-provider acceptance remains open.

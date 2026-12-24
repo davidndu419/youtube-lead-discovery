@@ -34,6 +34,7 @@ export function readOAuthReturnState(value: string, canonicalOrigin: string) {
     const state = JSON.parse(value) as {
       verifier?: unknown
       returnOrigin?: unknown
+      enableReplies?: unknown
     } | null
     if (
       typeof state?.verifier === 'string' &&
@@ -41,7 +42,11 @@ export function readOAuthReturnState(value: string, canonicalOrigin: string) {
       typeof state.returnOrigin === 'string' &&
       isYouTubeBrowserOrigin(state.returnOrigin)
     ) {
-      return { verifier: state.verifier, returnOrigin: state.returnOrigin }
+      return {
+        verifier: state.verifier,
+        returnOrigin: state.returnOrigin,
+        enableReplies: state.enableReplies === true,
+      }
     }
   } catch {
     // Invalid or malformed state receives the same safe error.

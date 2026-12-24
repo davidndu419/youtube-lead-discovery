@@ -119,3 +119,7 @@ The first usable release completes the entire loop: authenticate, connect YouTub
 ## 2026-12-18 Phase 5 scope
 
 The approved Phase 5 brief delivers People and Potential Engagement review. It supersedes the older phase numbering for this delivery. Publishing, AI, translation, monitoring and notifications require separate authorization. The Phase 5 release uses the existing Cloud DEV project and frontend alias.
+
+## Phase 8 public conversations
+
+Manual outreach starts with a reviewed, currently relevant candidate and a resolved channel identity. The workspace owner manages Google consent. Owners and admins can submit replies, and workspace members can read conversations and their own notifications. First publication records engagement and starts monitoring. Activation requires a later public reply by the tracked channel, distinct from the operator, under the same top-level comment. Each provider reply ID contributes at most one inbound message per conversation.

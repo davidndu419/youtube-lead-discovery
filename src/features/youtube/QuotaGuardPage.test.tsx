@@ -35,6 +35,7 @@ const guard = {
     {
       created_at: '2026-12-13T16:00:00Z',
       method_name: 'videos.list',
+      purpose: 'SCAN',
       decision: 'ALLOW',
       charged_estimate: 1,
       outcome: 'SUCCESS',
@@ -73,8 +74,12 @@ it('shows the project meter, live holds, remaining units and Pacific reset', asy
   expect(screen.getByRole('row', { name: /Video upload 100 0 0 100/ })).toBeVisible()
   expect(screen.getByText(/Pacific reset.*12\/14\/2026.*12:00:00 AM PST/)).toBeVisible()
   expect(screen.getByText(/Latest reconciliation.*Variance 3 units/)).toBeVisible()
-  expect(screen.getByRole('row', { name: /fixture-job RESERVED 10 2 0/ })).toBeVisible()
-  expect(screen.getByRole('row', { name: /videos\.list ALLOW SUCCESS 1/ })).toBeVisible()
+  expect(
+    screen.getByRole('row', { name: /fixture-job SCAN RESERVED 10 2 0/ }),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('row', { name: /videos\.list SCAN ALLOW SUCCESS 1/ }),
+  ).toBeVisible()
   expect(screen.getByRole('row', { name: /videos\.list WORKLOAD_PAUSED/ })).toBeVisible()
   expect(screen.getByRole('button', { name: 'Run scan' })).toBeDisabled()
 })

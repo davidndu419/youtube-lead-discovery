@@ -13,6 +13,8 @@ import {
 } from './youtube-api'
 
 const callbackMessages: Record<string, string> = {
+  WRITE_SCOPE_REQUIRED:
+    'Google did not grant reply permission. Enable YouTube Replies to try again.',
   connected: 'YouTube channel verified and connected.',
   OAUTH_CANCELLED: 'Google consent was cancelled. You can try again when ready.',
   OAUTH_STATE_INVALID:
@@ -168,6 +170,24 @@ export function YouTubeConnectionPage() {
           ) : null}
           {canConnect ? (
             <div className="flex flex-wrap gap-2">
+              {connected && !status.data.capabilities.reply ? (
+                <div className="w-full space-y-2">
+                  <p>
+                    Grant additional Google permission to publish public YouTube replies.
+                  </p>
+                  <Button
+                    disabled={
+                      pending ||
+                      status.data.controls.all ||
+                      !status.data.quota ||
+                      status.data.quota.stopped
+                    }
+                    onClick={() => void act('connect', { enableReplies: true })}
+                  >
+                    Enable YouTube Replies
+                  </Button>
+                </div>
+              ) : null}
               <Button
                 disabled={
                   pending ||

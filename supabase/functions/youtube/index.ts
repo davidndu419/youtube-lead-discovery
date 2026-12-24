@@ -6,6 +6,7 @@ import {
 } from '../_shared/auth.ts'
 import { errorResponse } from '../_shared/errors.ts'
 import { videoId, type Cursor } from '../_shared/youtube/scan.ts'
+import { reconcilePage } from '../_shared/youtube/reconciliation.ts'
 import {
   isYouTubeBrowserOrigin,
   readOAuthReturnState,
@@ -18,6 +19,7 @@ import {
 } from '../_shared/youtube/errors.ts'
 import {
   type Admission,
+  type DispatchContext,
   type QuotaLedger,
   YouTubeApiGateway,
 } from '../_shared/youtube/gateway.ts'
@@ -108,6 +110,138 @@ function database() {
 }
 
 type DB = ReturnType<typeof database>
+type EngagementWork = Owner & {
+  id: string
+  kind: 'publish' | 'monitor' | 'reconcile'
+  lease: string
+  video: string
+  parent: string
+  operator: string
+  text: string
+  started: string
+  checkpoint: {
+    page?: string
+    match?: { id: string; published: string }
+    ambiguous?: boolean
+  }
+}
+
+async function runEngagement(db: DB, ticket: string) {
+  const work = await db.rpc<EngagementWork | null>('phase8_claim', { p_ticket: ticket })
+  if (!work) return new Response(null, { status: 403 })
+  try {
+    const { data: connection, error } = await db.client
+      .from('youtube_connections')
+      .select(
+        'youtube_channel_id,granted_scopes,credential_revision,encrypted_refresh_token,encryption_key_version',
+      )
+      .eq('workspace_id', work.workspaceId)
+      .eq('connection_status', 'CONNECTED')
+      .maybeSingle()
+    if (error) throw new YouTubeError('INTERNAL')
+    if (!connection) throw new YouTubeError('REAUTHORIZATION_REQUIRED')
+    const api = gateway(db)
+    const context: DispatchContext = {
+      ...work,
+      revision: connection.credential_revision,
+      purpose: work.kind === 'publish' ? 'PUBLISH' : 'MONITOR',
+      engagement: { job: work.id, owner: work.lease },
+    }
+    if (work.kind === 'publish') {
+      await db.rpc('phase8_reserve', {
+        p_job: work.id,
+        p_owner: work.lease,
+        p_project: projectId(),
+      })
+      const published = await api.publish(
+        context,
+        async () => {
+          if (
+            connection.youtube_channel_id !== work.operator ||
+            !scopeCapabilities(connection.granted_scopes).reply
+          )
+            throw new YouTubeError('WRITE_SCOPE_REQUIRED')
+          const token = await cipher().open(
+            connection.encrypted_refresh_token,
+            connection.encryption_key_version,
+            tokenContext(work.workspaceId, work.operator),
+          )
+          const tokens = await new GoogleOAuth(googleConfig()).refresh(
+            token,
+            connection.granted_scopes,
+          )
+          if (!scopeCapabilities(tokens.scopes).reply)
+            throw new YouTubeError('WRITE_SCOPE_REQUIRED')
+          return tokens.accessToken
+        },
+        work.parent,
+        work.text,
+        work.operator,
+      )
+      await db.rpc('phase8_published', {
+        p_job: work.id,
+        p_lease: work.lease,
+        p_id: published.id,
+        p_time: published.published,
+      })
+    } else {
+      const page = await api.page(
+        context,
+        { apiKey: async () => required('YOUTUBE_DATA_API_KEY') },
+        work.video,
+        {
+          parents: [{ id: work.parent, thread: work.parent }],
+          reply: work.checkpoint.page,
+        },
+        100,
+      )
+      if (work.kind === 'monitor') {
+        await db.rpc('phase8_observe', {
+          p_monitor: work.id,
+          p_owner: work.lease,
+          p_rows: page.rows,
+          p_next: page.cursor.reply ?? null,
+        })
+      } else {
+        const { match, ambiguous } = reconcilePage(work, page.rows)
+        if (!page.cursor.reply && match && !ambiguous) {
+          await db.rpc('phase8_published', {
+            p_job: work.id,
+            p_lease: work.lease,
+            p_id: match.id,
+            p_time: match.published,
+          })
+        } else {
+          const update = await db.client
+            .from('reply_jobs')
+            .update({
+              checkpoint: { page: page.cursor.reply, match, ambiguous },
+              lease: null,
+              lease_until: null,
+              publishing_status: page.cursor.reply
+                ? 'PUBLICATION_UNKNOWN'
+                : 'NEEDS_REVIEW',
+              last_error: page.cursor.reply
+                ? null
+                : ambiguous
+                  ? 'AMBIGUOUS_MATCH'
+                  : 'NO_MATCH',
+            })
+            .eq('id', work.id)
+            .eq('lease', work.lease)
+          if (update.error) throw new YouTubeError('INTERNAL')
+        }
+      }
+    }
+  } catch (error) {
+    await db.rpc('phase8_failure', {
+      p_job: work.id,
+      p_owner: work.lease,
+      p_code: safeYouTubeError(error).code,
+    })
+  }
+  return new Response(null, { status: 204 })
+}
 type Owner = { workspaceId: string; actorId: string; correlationId: string }
 type State = {
   workspace_id: string
@@ -136,24 +270,33 @@ function projectId() {
 function gateway(db: DB) {
   const ledger: QuotaLedger = {
     admit: (context, method, preflightError) =>
-      context.scan
-        ? db.rpc<Admission>('phase2b_admit', {
-            p_job: context.scan.job,
-            p_owner: context.scan.owner,
+      context.engagement
+        ? db.rpc<Admission>('phase8_admit', {
+            p_job: context.engagement.job,
+            p_owner: context.engagement.owner,
             p_project: projectId(),
             p_method: method,
             p_revision: context.revision,
-            p_key: crypto.randomUUID(),
-            p_preflight_error: preflightError ?? null,
+            p_error: preflightError ?? null,
           })
-        : db.rpc<Admission>('phase2a_admit', {
-            ...argumentsFor(context),
-            p_project: projectId(),
-            p_method: method,
-            p_revision: context.revision,
-            p_purpose: context.purpose,
-            p_preflight_error: preflightError ?? null,
-          }),
+        : context.scan
+          ? db.rpc<Admission>('phase2b_admit', {
+              p_job: context.scan.job,
+              p_owner: context.scan.owner,
+              p_project: projectId(),
+              p_method: method,
+              p_revision: context.revision,
+              p_key: crypto.randomUUID(),
+              p_preflight_error: preflightError ?? null,
+            })
+          : db.rpc<Admission>('phase2a_admit', {
+              ...argumentsFor(context),
+              p_project: projectId(),
+              p_method: method,
+              p_revision: context.revision,
+              p_purpose: context.purpose,
+              p_preflight_error: preflightError ?? null,
+            }),
     finish: (id, outcome) =>
       db.rpc('phase2a_finish_attempt', {
         p_attempt: id,
@@ -268,16 +411,23 @@ async function status(db: DB, context: Owner) {
   }
 }
 
-async function start(db: DB, context: Owner, origin: string | null) {
+async function start(
+  db: DB,
+  context: Owner,
+  origin: string | null,
+  enableReplies = false,
+) {
   const config = googleConfig()
   const canonicalOrigin = canonicalAppOrigin()
   const returnOrigin = origin ?? canonicalOrigin
   const current = await status(db, context)
   if (!current.quota) throw new YouTubeError('QUOTA_CONFIGURATION_MISSING')
   if (current.controls.all) throw new YouTubeError('WORKLOAD_PAUSED')
-  const request = await createOAuthRequest(config)
+  if (enableReplies && !current.connection)
+    throw new YouTubeError('REAUTHORIZATION_REQUIRED')
+  const request = await createOAuthRequest(config, enableReplies)
   const proof = await cipher().seal(
-    JSON.stringify({ verifier: request.verifier, returnOrigin }),
+    JSON.stringify({ verifier: request.verifier, returnOrigin, enableReplies }),
     `youtube-oauth-state:${request.hash}`,
   )
   await db.rpc('phase2a_oauth_start', {
@@ -285,6 +435,8 @@ async function start(db: DB, context: Owner, origin: string | null) {
     p_hash: request.hash,
     p_verifier: `${proof.version}:${proof.value}`,
   })
+  if (enableReplies)
+    await db.rpc('phase8_consent_event', { ...argumentsFor(context), p_complete: false })
   return { authorizationUrl: request.url }
 }
 
@@ -301,7 +453,7 @@ async function callback(url: URL, correlationId: string) {
     const keys = cipher()
     const [version, encrypted] = state.verifier.split(':')
     if (!version || !encrypted) throw new YouTubeError('OAUTH_STATE_INVALID')
-    const { verifier, returnOrigin } = readOAuthReturnState(
+    const { verifier, returnOrigin, enableReplies } = readOAuthReturnState(
       await keys.open(encrypted, version, `youtube-oauth-state:${hash}`),
       canonicalOrigin,
     )
@@ -325,6 +477,8 @@ async function callback(url: URL, correlationId: string) {
     }
     const oauth = new GoogleOAuth(googleConfig())
     const tokens = await oauth.exchange(code, verifier)
+    if (enableReplies && !scopeCapabilities(tokens.scopes).reply)
+      throw new YouTubeError('WRITE_SCOPE_REQUIRED')
     if (!tokens.refreshToken) throw new YouTubeError('REFRESH_TOKEN_MISSING')
     const { channel } = await gateway(db).dispatch(context, () =>
       Promise.resolve(tokens.accessToken),
@@ -344,6 +498,8 @@ async function callback(url: URL, correlationId: string) {
       p_expires: tokens.expiresAt,
       p_scopes: tokens.scopes,
     })
+    if (enableReplies)
+      await db.rpc('phase8_consent_event', { ...argumentsFor(context), p_complete: true })
     destination.searchParams.set('result', 'connected')
   } catch (error) {
     destination.searchParams.set(
@@ -499,6 +655,12 @@ export async function handleYoutube(request: Request) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
   try {
     const url = new URL(request.url)
+    if (request.method === 'POST' && url.pathname.endsWith('/youtube/engagement-tick')) {
+      const input = parseInput(await request.json())
+      if (typeof input.ticket !== 'string' || !uuid.test(input.ticket))
+        throw new YouTubeError('INVALID_REQUEST')
+      return await runEngagement(database(), input.ticket)
+    }
     if (request.method === 'POST' && url.pathname.endsWith('/youtube/tick')) {
       const input = parseInput(await request.json())
       if (typeof input.ticket !== 'string' || !uuid.test(input.ticket))
@@ -516,7 +678,7 @@ export async function handleYoutube(request: Request) {
     if (request.method !== 'POST' || !url.pathname.endsWith('/youtube'))
       throw new YouTubeError('INVALID_REQUEST')
     const raw = await request.text()
-    if (raw.length > 4096) throw new YouTubeError('INVALID_REQUEST')
+    if (raw.length > 65536) throw new YouTubeError('INVALID_REQUEST')
     let body: Record<string, unknown>
     try {
       body = parseInput(JSON.parse(raw))
@@ -530,20 +692,103 @@ export async function handleYoutube(request: Request) {
       typeof action !== 'string'
     )
       throw new YouTubeError('INVALID_REQUEST')
-    const capability = ['status', 'guard', 'campaignList', 'campaignDetail'].includes(
-      action,
-    )
+    const capability = [
+      'personOutreach',
+      'inbox',
+      'status',
+      'guard',
+      'campaignList',
+      'campaignDetail',
+    ].includes(action)
       ? 'workspace.read'
-      : ['campaignAction', 'refreshPerson'].includes(action)
-        ? 'campaigns.manage'
-        : ['controls', 'control', 'reconcile', 'scan', 'cancelScan'].includes(action)
-          ? 'audit.read'
-          : 'integrations.manage'
+      : ['manualReply', 'recheckPublication'].includes(action)
+        ? 'publishing.manage'
+        : ['campaignAction', 'refreshPerson'].includes(action)
+          ? 'campaigns.manage'
+          : ['controls', 'control', 'reconcile', 'scan', 'cancelScan'].includes(action)
+            ? 'audit.read'
+            : 'integrations.manage'
     const auth = await requireWorkspaceAuthorization(request, workspaceId, capability)
     const context = { workspaceId, actorId: auth.userId, correlationId }
     const db = database()
     let data: unknown
     switch (action) {
+      case 'personOutreach': {
+        if (typeof body.id !== 'string' || !uuid.test(body.id))
+          throw new YouTubeError('INVALID_REQUEST')
+        const history = db.client
+          .from('reply_jobs')
+          .select('published_at,campaign:campaigns(name)')
+          .eq('workspace_id', workspaceId)
+          .eq('person_id', body.id)
+          .eq('publishing_status', 'PUBLISHED')
+        const threads = db.client
+          .from('conversations')
+          .select('id,status,last_message_at,campaign:campaigns(name)')
+          .eq('workspace_id', workspaceId)
+          .eq('person_id', body.id)
+          .order('last_message_at', { ascending: false })
+          .limit(25)
+        const [first, conversations] = await Promise.all([
+          history.order('published_at').limit(1).maybeSingle(),
+          threads,
+        ])
+        if (first.error || conversations.error) throw new YouTubeError('INTERNAL')
+        data = { first: first.data, conversations: conversations.data }
+        break
+      }
+      case 'inbox':
+        if (
+          ![
+            'notifications',
+            'notificationRead',
+            'conversations',
+            'conversationRead',
+            'messages',
+            'composer',
+          ].includes(String(body.kind)) ||
+          (body.id != null && (typeof body.id !== 'string' || !uuid.test(body.id)))
+        )
+          throw new YouTubeError('INVALID_REQUEST')
+        data = await db.rpc('phase8_inbox', {
+          p_workspace: workspaceId,
+          p_actor: auth.userId,
+          p_kind: body.kind,
+          p_id: body.id ?? null,
+          p_offset: Math.min(100000, Math.max(0, Number(body.offset) || 0)),
+          p_search: String(body.search ?? '').slice(0, 150),
+        })
+        break
+      case 'recheckPublication':
+        if (typeof body.id !== 'string' || !uuid.test(body.id))
+          throw new YouTubeError('INVALID_REQUEST')
+        await db.rpc('phase8_recheck', {
+          p_job: body.id,
+          p_workspace: workspaceId,
+          p_actor: auth.userId,
+        })
+        data = { state: 'PUBLICATION_UNKNOWN' }
+        break
+      case 'manualReply':
+        if (
+          typeof body.id !== 'string' ||
+          !uuid.test(body.id) ||
+          typeof body.key !== 'string' ||
+          !uuid.test(body.key) ||
+          typeof body.text !== 'string'
+        )
+          throw new YouTubeError('INVALID_REQUEST')
+        data = await db.rpc('phase8_submit', {
+          p_workspace: workspaceId,
+          p_actor: auth.userId,
+          p_target: body.id,
+          p_follow: body.follow === true,
+          p_key: body.key,
+          p_text: body.text,
+          p_publish: body.publish === true,
+          p_ack: body.ack === true,
+        })
+        break
       case 'refreshPerson': {
         if (typeof body.id !== 'string' || !uuid.test(body.id))
           throw new YouTubeError('INVALID_REQUEST')
@@ -780,7 +1025,7 @@ export async function handleYoutube(request: Request) {
         data = await status(db, context)
         break
       case 'connect':
-        data = await start(db, context, origin)
+        data = await start(db, context, origin, body.enableReplies === true)
         break
       case 'verify':
         data = await verify(db, context)

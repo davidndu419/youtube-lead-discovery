@@ -189,3 +189,7 @@ Vercel hosts the frontend, and Supabase Edge Functions handle privileged operati
 - Credential, quota-project and worker-coordination tables are service-only by default.
 - Audit history and future ledgers are append-only; last-owner removal is database-protected.
 - Dependabot/security findings and secret-scan failures must be resolved before release.
+
+## Manual public engagement
+
+Review a qualified Potential Engagement, mark it reviewed, then write and save a draft. The workspace owner can enable reply consent in YouTube Connection. A publisher can then submit a manual public reply when Quota Guard permits it. Accepted submissions enter a durable queue. The Conversations page opens a timeline after the tracked prospect responds in the same public thread. Notifications link to the corresponding timeline. Controlled live acceptance is open.

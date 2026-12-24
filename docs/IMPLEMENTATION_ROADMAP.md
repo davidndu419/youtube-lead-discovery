@@ -697,3 +697,7 @@ The release satisfies the specification's 20-item definition of done and accepta
 - New YouTube-derived fields join the retention classification before release.
 - New API methods join the verified Quota Guard cost/bucket catalogue before they can dispatch.
 - Environment variable names are documented; values never are.
+
+## 2026-12-23 Phase 8 delivery status
+
+The December Phase 8 brief includes manual publishing previously deferred from Phase 5. Database jobs, progressive consent, public-thread monitoring, the inbox and response notifications are implemented. Controlled first publication, write consent and a subsequent response from a distinct consenting channel remain live acceptance gates. Phase 6 awaits separate approval.

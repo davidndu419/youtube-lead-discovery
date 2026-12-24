@@ -1424,9 +1424,10 @@ export type Database = {
       }
       message_drafts: {
         Row: {
-          conversation_id: string
+          conversation_id: string | null
           created_at: string
           created_by: string
+          engagement_id: string | null
           expires_at: string | null
           id: string
           source_text: string
@@ -1437,9 +1438,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          conversation_id: string
+          conversation_id?: string | null
           created_at?: string
           created_by: string
+          engagement_id?: string | null
           expires_at?: string | null
           id?: string
           source_text: string
@@ -1449,9 +1451,10 @@ export type Database = {
           workspace_id: string
         }
         Update: {
-          conversation_id?: string
+          conversation_id?: string | null
           created_at?: string
           created_by?: string
+          engagement_id?: string | null
           expires_at?: string | null
           id?: string
           source_text?: string
@@ -1466,6 +1469,13 @@ export type Database = {
             columns: ['conversation_id']
             isOneToOne: false
             referencedRelation: 'conversations'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'message_drafts_engagement_id_fkey'
+            columns: ['engagement_id']
+            isOneToOne: false
+            referencedRelation: 'potential_engagements'
             referencedColumns: ['id']
           },
           {
@@ -1552,6 +1562,7 @@ export type Database = {
           last_checked_at: string | null
           latest_reply_at: string | null
           next_check_at: string | null
+          operator_channel: string | null
           operator_reply_job_id: string
           operator_reply_published_at: string
           original_comment_id: string
@@ -1560,6 +1571,7 @@ export type Database = {
           reply_count: number
           status: string
           top_level_youtube_thread_id: string
+          tracked_channel: string | null
           updated_at: string
           workspace_id: string
           youtube_video_id: string
@@ -1572,6 +1584,7 @@ export type Database = {
           last_checked_at?: string | null
           latest_reply_at?: string | null
           next_check_at?: string | null
+          operator_channel?: string | null
           operator_reply_job_id: string
           operator_reply_published_at: string
           original_comment_id: string
@@ -1580,6 +1593,7 @@ export type Database = {
           reply_count?: number
           status?: string
           top_level_youtube_thread_id: string
+          tracked_channel?: string | null
           updated_at?: string
           workspace_id: string
           youtube_video_id: string
@@ -1591,6 +1605,7 @@ export type Database = {
           last_checked_at?: string | null
           latest_reply_at?: string | null
           next_check_at?: string | null
+          operator_channel?: string | null
           operator_reply_job_id?: string
           operator_reply_published_at?: string
           original_comment_id?: string
@@ -1599,6 +1614,7 @@ export type Database = {
           reply_count?: number
           status?: string
           top_level_youtube_thread_id?: string
+          tracked_channel?: string | null
           updated_at?: string
           workspace_id?: string
           youtube_video_id?: string
@@ -2314,6 +2330,7 @@ export type Database = {
           quota_project_id: string
           release_reason: string | null
           released_units: number
+          reply_job_id: string | null
           reservation_key: string
           reserved_units: number
           state: string
@@ -2333,6 +2350,7 @@ export type Database = {
           quota_project_id: string
           release_reason?: string | null
           released_units?: number
+          reply_job_id?: string | null
           reservation_key: string
           reserved_units: number
           state?: string
@@ -2351,6 +2369,7 @@ export type Database = {
           quota_project_id?: string
           release_reason?: string | null
           released_units?: number
+          reply_job_id?: string | null
           reservation_key?: string
           reserved_units?: number
           state?: string
@@ -2387,6 +2406,13 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'quota_reservations_reply_job_id_workspace_id_fkey'
+            columns: ['reply_job_id', 'workspace_id']
+            isOneToOne: false
+            referencedRelation: 'reply_jobs'
+            referencedColumns: ['id', 'workspace_id']
+          },
+          {
             foreignKeyName: 'quota_reservations_workspace_id_fkey'
             columns: ['workspace_id']
             isOneToOne: false
@@ -2398,13 +2424,24 @@ export type Database = {
       reply_jobs: {
         Row: {
           attempt_count: number
+          authorization_revision: string | null
           campaign_id: string
+          checkpoint: NonNullable<Json>
+          conversation_id: string | null
+          correlation_id: string
           created_at: string
+          dispatched_at: string | null
+          draft_id: string | null
+          due_at: string
+          engagement_id: string | null
           generated_by: string
           id: string
           idempotency_key: string
           language_code: string | null
           last_error: string | null
+          lease: string | null
+          lease_until: string | null
+          operator_channel: string | null
           original_comment_id: string
           parent_youtube_comment_id: string
           person_id: string | null
@@ -2412,6 +2449,8 @@ export type Database = {
           published_text: string | null
           publishing_status: string
           reply_type: string
+          requested_by: string | null
+          reservation_id: string | null
           source_text: string
           updated_at: string
           workspace_id: string
@@ -2420,13 +2459,24 @@ export type Database = {
         ComputedFields: never
         Insert: {
           attempt_count?: number
+          authorization_revision?: string | null
           campaign_id: string
+          checkpoint?: NonNullable<Json>
+          conversation_id?: string | null
+          correlation_id?: string
           created_at?: string
+          dispatched_at?: string | null
+          draft_id?: string | null
+          due_at?: string
+          engagement_id?: string | null
           generated_by: string
           id?: string
           idempotency_key: string
           language_code?: string | null
           last_error?: string | null
+          lease?: string | null
+          lease_until?: string | null
+          operator_channel?: string | null
           original_comment_id: string
           parent_youtube_comment_id: string
           person_id?: string | null
@@ -2434,6 +2484,8 @@ export type Database = {
           published_text?: string | null
           publishing_status?: string
           reply_type?: string
+          requested_by?: string | null
+          reservation_id?: string | null
           source_text: string
           updated_at?: string
           workspace_id: string
@@ -2441,13 +2493,24 @@ export type Database = {
         }
         Update: {
           attempt_count?: number
+          authorization_revision?: string | null
           campaign_id?: string
+          checkpoint?: NonNullable<Json>
+          conversation_id?: string | null
+          correlation_id?: string
           created_at?: string
+          dispatched_at?: string | null
+          draft_id?: string | null
+          due_at?: string
+          engagement_id?: string | null
           generated_by?: string
           id?: string
           idempotency_key?: string
           language_code?: string | null
           last_error?: string | null
+          lease?: string | null
+          lease_until?: string | null
+          operator_channel?: string | null
           original_comment_id?: string
           parent_youtube_comment_id?: string
           person_id?: string | null
@@ -2455,6 +2518,8 @@ export type Database = {
           published_text?: string | null
           publishing_status?: string
           reply_type?: string
+          requested_by?: string | null
+          reservation_id?: string | null
           source_text?: string
           updated_at?: string
           workspace_id?: string
@@ -2469,6 +2534,27 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'reply_jobs_conversation_id_fkey'
+            columns: ['conversation_id']
+            isOneToOne: false
+            referencedRelation: 'conversations'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reply_jobs_draft_id_fkey'
+            columns: ['draft_id']
+            isOneToOne: true
+            referencedRelation: 'message_drafts'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reply_jobs_engagement_id_fkey'
+            columns: ['engagement_id']
+            isOneToOne: false
+            referencedRelation: 'potential_engagements'
+            referencedColumns: ['id']
+          },
+          {
             foreignKeyName: 'reply_jobs_original_comment_id_fkey'
             columns: ['original_comment_id']
             isOneToOne: false
@@ -2480,6 +2566,13 @@ export type Database = {
             columns: ['person_id']
             isOneToOne: false
             referencedRelation: 'people'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reply_jobs_reservation_id_fkey'
+            columns: ['reservation_id']
+            isOneToOne: false
+            referencedRelation: 'quota_reservations'
             referencedColumns: ['id']
           },
           {
@@ -3137,6 +3230,7 @@ export type Database = {
           pause_scanning: boolean
           reason: string | null
           revoke_until: string | null
+          thread_poll_minutes: number
           updated_at: string
           workspace_id: string
         }
@@ -3151,6 +3245,7 @@ export type Database = {
           pause_scanning?: boolean
           reason?: string | null
           revoke_until?: string | null
+          thread_poll_minutes?: number
           updated_at?: string
           workspace_id: string
         }
@@ -3164,6 +3259,7 @@ export type Database = {
           pause_scanning?: boolean
           reason?: string | null
           revoke_until?: string | null
+          thread_poll_minutes?: number
           updated_at?: string
           workspace_id?: string
         }
@@ -3455,6 +3551,76 @@ export type Database = {
           p_workspace: string
         }
         Returns: string
+      }
+      phase8_admit: {
+        Args: {
+          p_error: string
+          p_job: string
+          p_method: string
+          p_owner: string
+          p_project: string
+          p_revision: string
+        }
+        Returns: Json
+      }
+      phase8_claim: { Args: { p_ticket: string }; Returns: Json }
+      phase8_consent_event: {
+        Args: {
+          p_actor: string
+          p_complete: boolean
+          p_correlation: string
+          p_workspace: string
+        }
+        Returns: undefined
+      }
+      phase8_failure: {
+        Args: { p_code: string; p_job: string; p_owner: string }
+        Returns: undefined
+      }
+      phase8_inbox: {
+        Args: {
+          p_actor: string
+          p_id: string
+          p_kind: string
+          p_offset: number
+          p_search: string
+          p_workspace: string
+        }
+        Returns: Json
+      }
+      phase8_observe: {
+        Args: {
+          p_monitor: string
+          p_next: string
+          p_owner: string
+          p_rows: Json
+        }
+        Returns: undefined
+      }
+      phase8_published: {
+        Args: { p_id: string; p_job: string; p_lease: string; p_time: string }
+        Returns: undefined
+      }
+      phase8_recheck: {
+        Args: { p_actor: string; p_job: string; p_workspace: string }
+        Returns: undefined
+      }
+      phase8_reserve: {
+        Args: { p_job: string; p_owner: string; p_project: string }
+        Returns: undefined
+      }
+      phase8_submit: {
+        Args: {
+          p_ack: boolean
+          p_actor: string
+          p_follow: boolean
+          p_key: string
+          p_publish: boolean
+          p_target: string
+          p_text: string
+          p_workspace: string
+        }
+        Returns: Json
       }
       prospect_page: {
         Args: {

@@ -66,6 +66,7 @@ const guardSchema = z.object({
     z.object({
       created_at: z.string(),
       method_name: z.string(),
+      purpose: z.string().optional(),
       decision: z.string(),
       charged_estimate: z.number(),
       outcome: z.string(),
@@ -75,6 +76,7 @@ const guardSchema = z.object({
   reservations: z.array(
     z.object({
       job_id: stamp,
+      purpose: z.string().optional(),
       state: z.string(),
       reserved_units: z.number(),
       consumed_units: z.number(),
@@ -337,6 +339,7 @@ export function QuotaGuardPage() {
             <DataTable
               headers={[
                 'Job',
+                'Workload',
                 'State',
                 'Reserved',
                 'Consumed',
@@ -346,6 +349,7 @@ export function QuotaGuardPage() {
               ]}
               rows={g.reservations.map((r) => [
                 r.job_id ?? '—',
+                r.purpose ?? 'SCAN',
                 r.state,
                 r.reserved_units,
                 r.consumed_units,
@@ -359,10 +363,19 @@ export function QuotaGuardPage() {
           <Card className="space-y-3 p-5">
             <h2 className="text-xl font-semibold">Recent YouTube API usage</h2>
             <DataTable
-              headers={['Time', 'Method', 'Decision', 'Outcome', 'Units', 'Reference']}
+              headers={[
+                'Time',
+                'Method',
+                'Workload',
+                'Decision',
+                'Outcome',
+                'Units',
+                'Reference',
+              ]}
               rows={g.usage.map((u) => [
                 when(u.created_at),
                 u.method_name,
+                u.purpose ?? '—',
                 u.decision,
                 u.outcome,
                 u.charged_estimate,

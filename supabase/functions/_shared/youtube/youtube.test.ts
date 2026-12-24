@@ -25,6 +25,10 @@ const config = {
 const channel = { id: 'UCabcdefghijklmnopqrstuv', snippet: { title: 'Fixture Channel' } }
 
 describe('Google OAuth', () => {
+  it('adds reply permission on explicit upgrade', async () => {
+    const upgrade = new URL((await createOAuthRequest(config, true)).url)
+    expect(upgrade.searchParams.get('scope')?.split(' ')).toEqual([readScope, replyScope])
+  })
   it('creates a per-request state and an offline, read-only authorization URL with S256 PKCE', async () => {
     const first = await createOAuthRequest(config)
     const second = await createOAuthRequest(config)
@@ -162,6 +166,26 @@ describe('YouTube API gateway', () => {
       gateway: new YouTubeApiGateway({ admit, finish }, dispatch),
     }
   }
+
+  it('sends a single manual write to the top-level parent and records an uncertain transport failure', async () => {
+    const { admit, finish, dispatch, gateway } = setup()
+    const publish = { ...context, purpose: 'PUBLISH' as const }
+    dispatch.mockRejectedValueOnce(new TypeError('connection lost'))
+    await expect(
+      gateway.publish(publish, async () => 'fixture', 'top', 'Manual text', channel.id),
+    ).rejects.toMatchObject({ code: 'NETWORK_FAILURE' })
+    expect(admit).toHaveBeenCalledExactlyOnceWith(publish, 'comments.insert')
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    const init = dispatch.mock.calls[0]?.[1]
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(String(init?.body))).toEqual({
+      snippet: { parentId: 'top', textOriginal: 'Manual text' },
+    })
+    expect(finish).toHaveBeenCalledWith(
+      'attempt',
+      expect.objectContaining({ status: null, code: 'NETWORK_FAILURE' }),
+    )
+  })
 
   it('refreshes one known channel through quota admission and validates the returned ID', async () => {
     const { admit, finish, dispatch, gateway } = setup()

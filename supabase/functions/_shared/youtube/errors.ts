@@ -90,6 +90,20 @@ const errors = {
     'Google did not grant offline access.',
     'Reconnect and approve the requested access.',
   ],
+  WRITE_SCOPE_REQUIRED: [
+    403,
+    'AUTHORIZATION',
+    false,
+    'Reply consent is required.',
+    'Enable YouTube Replies on the connection page.',
+  ],
+  THREAD_UNAVAILABLE: [
+    404,
+    'PROVIDER',
+    false,
+    'The YouTube thread is unavailable.',
+    'Review the original comment on YouTube.',
+  ],
   TOKEN_REFRESH_FAILED: [
     502,
     'PROVIDER',

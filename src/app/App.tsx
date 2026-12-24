@@ -19,6 +19,7 @@ import { QuotaGuardPage } from '@/features/youtube/QuotaGuardPage'
 import { KeywordManagement } from '@/features/keywords/KeywordManagement'
 import { ProspectDirectory } from '@/features/prospects/ProspectDirectory'
 import { navigationItems } from './navigation'
+import { Conversations, Notifications } from '@/features/conversations/Inbox'
 
 export function App() {
   return (
@@ -43,6 +44,8 @@ export function App() {
                   '/keyword-management',
                   '/people',
                   '/potential-engagements',
+                  '/conversations',
+                  '/notifications',
                   '/settings',
                   '/youtube-connection',
                   '/quota-guard',
@@ -62,6 +65,8 @@ export function App() {
             element={<ProspectDirectory kind="candidates" />}
           />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="conversations/:id?" element={<Conversations />} />
+          <Route path="notifications" element={<Notifications />} />
           <Route path="campaigns" element={<CampaignsPage />} />
           <Route path="campaigns/new" element={<CampaignsPage create />} />
           <Route path="campaigns/:id" element={<CampaignsPage />} />

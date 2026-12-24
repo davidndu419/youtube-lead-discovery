@@ -173,10 +173,10 @@ describe('Authenticated application shell', () => {
   })
 
   it('labels unfinished destinations honestly', async () => {
-    renderApp('/conversations')
+    renderApp('/lead-discovery')
 
     expect(
-      await screen.findByRole('heading', { name: 'Conversations' }),
+      await screen.findByRole('heading', { name: 'Lead Discovery' }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: 'Not implemented yet' }),

@@ -102,7 +102,12 @@ function userClient() {
 async function removeStalePhase1Fixtures() {
   const list = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })
   assert.ifError(list.error)
-  const staleUsers = list.data.users.filter((user) => user.email?.startsWith('phase1_'))
+  const staleBefore = Date.now() - 86400000
+  const staleUsers = list.data.users.filter(
+    (user) =>
+      /^phase1_.*@example\.invalid$/.test(user.email ?? '') &&
+      Date.parse(user.created_at) < staleBefore,
+  )
 
   for (const user of staleUsers) {
     const profiles = await admin
@@ -365,6 +370,16 @@ try {
       service: admin,
       password: testPassword,
       readers: { member: memberFixture.client, outsider: ownerB.client, anonymous },
+    })
+  }
+  if (process.argv.includes('--inbox')) {
+    const { checkHostedInbox } = await import('./phase8-hosted-inbox.mjs')
+    await checkHostedInbox({
+      owner: ownerA,
+      member: memberFixture,
+      outsider: ownerB,
+      service: admin,
+      password: testPassword,
     })
   }
   console.info(`Phase 1 Cloud DEV integration passed with isolated fixture ${runId}.`)
