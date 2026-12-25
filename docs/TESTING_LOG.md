@@ -405,3 +405,11 @@ Recovered the uncommitted work on 52b3005. The 14:00 migration was already deplo
 - Both npm audits returned zero after targeted lockfile updates for cross-spawn and minimatch. Before remediation the development tree had one critical and one low finding.
 - An early synthetic quota test left a memberless workspace with prefix c12188a4 and two immutable usage rows. No live charges or provider traffic. Preserve ledger integrity. Repeat browser tests simulate exhaustion, and PostgreSQL tests roll back.
 - Phase 12 retains all operator-assisted acceptance, live provider and real publication gates. See [Phase 7](PHASE7.md).
+
+### Hosted acceptance on 25 December
+
+GitHub main 91472d1 deployed as Vercel production dpl_JAaZT3cTi5Tb1kLKGKZBBVps7kxM. The alias served index-DgmzHLvC.js and index-2AH3PZw_.css. CSS matched locally. Rebuilding with the public Vercel build variables reproduced the JavaScript byte for byte.
+
+Authenticated synthetic runs passed after retrying connection timeouts. The inbox and translation run covered desktop and mobile, notifications, controlled conversation history, original and translated views, workspace settings, preferred language, provider lock flags, campaign preferences, all four mode combinations via authenticated RPCs, exact manual confirmation and persisted revocation on edit. The workspace had no write scope. Incoming translations were seeded and the browser policy denial and quota display were simulated. The SQL fixture independently verified real database admission and quota denial.
+
+Quota Guard passed four controls, five audit entries and isolation checks. Keyword processing, People history, candidate review, AI guidance and locked worker fallback passed. The AI approval was intercepted in the browser. No real YouTube reply, live translation, live AI inference or live two-unit video validation was performed. The live register remains open for Phase 12.
