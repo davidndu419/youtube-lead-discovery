@@ -201,3 +201,7 @@ See [Phase 6 setup, provider policy and live acceptance](docs/PHASE6.md). Run `n
 ## Phase 7 ? Independent translation
 
 Open Translation Settings to manage incoming translation and review outgoing drafts. Live dispatch stays locked pending Phase 12. See [Phase 7](docs/PHASE7.md).
+
+## Phase 9 operations (2026-12-25)
+
+Open Settings for publishing stop, notifications, maintenance, audit and confirmed deletion requests. Verified YouTube connections are under a policy hold for qualification scans. Live AI, translation and automatic publishing remain locked. See the [operating guide and compliance evidence register](docs/PHASE9.md).

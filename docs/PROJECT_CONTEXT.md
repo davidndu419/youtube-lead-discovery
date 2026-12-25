@@ -131,3 +131,7 @@ Phase 6 AI Mode precedes Phase 7 translation, Phase 9 remaining controls, retent
 ## Phase 7 ? Independent translation
 
 Translation settings and reviewed drafts are independent of AI Mode. The Phase 12 register retains live provider, privacy, cost and publication acceptance. Phase 9 awaits approval. See [Phase 7](PHASE7.md).
+
+## Phase 9 operations (2026-12-25)
+
+Development uses a shared cloud backend. The scheduler is active. Preserve the private acquisition hold, cost controls and immutable evidence. Live acceptance remains in Phase 12. See the [operating guide and compliance evidence register](PHASE9.md).

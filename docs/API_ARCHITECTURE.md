@@ -255,3 +255,7 @@ Gemini generateContent uses the key header. Groq chat completions uses bearer au
 ## Phase 7 ? Independent translation
 
 The phase7 RPC handles workspace actions. The translation Edge Function validates health requests and uses leased tickets for phase7_worker. Phase 8 remains the sole publishing path. See [Phase 7](PHASE7.md).
+
+## Phase 9 operations (2026-12-25)
+
+Authenticated phase9 accepts workspace, action and data. Actions are status, metrics, notifications, stop and delete. phase9_history requires audit.read. Only the service may use phase9_refresh and phase9_held. POST /functions/v1/youtube/retention consumes an expiring ticket and obtains the workspace and credential revision server-side. Never log tickets. See the [operating guide and compliance evidence register](PHASE9.md).

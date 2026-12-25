@@ -709,3 +709,7 @@ Phase 6 AI Mode precedes Phase 7 translation, Phase 9 remaining controls, retent
 ## Phase 7 ? Independent translation
 
 Independent translation is implemented with locked external dispatch. Live acceptance remains in Phase 12. Phase 9 requires separate operator approval. See [Phase 7](PHASE7.md).
+
+## Phase 9 operations (2026-12-25)
+
+Phase 9 delivers Settings, activity summaries, the publication stop, retention and compliance evidence. Account completion, legal review and live proof remain open. Keep Phase 10 hardening, Phase 11 redesign and Phase 12 acceptance separate. See the [operating guide and compliance evidence register](PHASE9.md).

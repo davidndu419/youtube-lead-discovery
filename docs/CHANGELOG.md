@@ -97,3 +97,7 @@ Added workspace AI controls, campaign instructions, a leased evaluation queue, G
 ## Phase 7 ? Independent translation
 
 Added translation settings, incoming views, language controls, exact-text draft confirmation, the free-only gateway, durable jobs, cache and independent usage. Corrected cross-provider locking, stale jobs and expired cache retries. Updated vulnerable development dependencies. See [Phase 7](PHASE7.md).
+
+## Phase 9 operations (2026-12-25)
+
+Added workspace activity, emergency publication stop, operational notices, worker diagnostics, retention and deletion workflows. Retired the isolated Phase 7 fixture while preserving its audit and usage history. See the [operating guide and compliance evidence register](PHASE9.md).

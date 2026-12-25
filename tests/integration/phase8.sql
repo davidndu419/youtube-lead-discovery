@@ -49,6 +49,14 @@ begin
  assert public.phase8_admit(j,owner_id,'comments.insert',project,rev,null)->>'code'='WORKLOAD_PAUSED';
  update public.youtube_workload_controls set pause_publishing=false where workspace_id=w;
  perform public.phase8_reserve(j,owner_id,project);
+ -- Phase 9 stop between reservation and dispatch. Roll back this branch to test normal publication below.
+ begin
+   perform public.phase9(w,'stop');
+   assert exists(select from public.reply_jobs where id=j and publishing_status='FAILED' and lease is null);
+   assert exists(select from public.quota_reservations where reply_job_id=j and state='RELEASED' and consumed_units=0);
+   assert exists(select from public.youtube_workload_controls where workspace_id=w and pause_publishing and not pause_all and not pause_monitoring);
+   raise sqlstate 'Z9001';
+ exception when sqlstate 'Z9001' then null; end;
  result:=public.phase8_admit(j,owner_id,'comments.insert',project,rev,null); assert result->>'decision'='ALLOW',result::text;
  select estimated_units into strict cost from public.api_quota_usage where id=(result->>'attemptId')::uuid;
  perform public.phase2a_finish_attempt((result->>'attemptId')::uuid,null,'NETWORK_TIMEOUT',8000,false,null);
@@ -94,5 +102,14 @@ begin
  update public.youtube_connections set granted_scopes=array['https://www.googleapis.com/auth/youtube.readonly','https://www.googleapis.com/auth/youtube.force-ssl'],
    credential_revision=gen_random_uuid() where workspace_id=w;
  assert public.phase8_submit(w,actor,conv,true,gen_random_uuid(),'After reauthorization',true,false)->>'state'='QUEUED';
+ perform public.phase9(w,'stop');
+ assert not exists(select from public.reply_jobs where workspace_id=w and publishing_status in ('QUEUED','RESERVED'));
+ perform private.phase9_scrub(w,source);
+ assert not exists(select from public.conversation_messages where workspace_id=w);
+ assert not exists(select from public.notifications where conversation_id=conv);
+ assert not exists(select from public.message_drafts where workspace_id=w);
+ assert not exists(select from public.reply_jobs where workspace_id=w and (published_text is not null or source_text<>'[removed]'));
+ assert exists(select from public.conversations where id=conv and status='CLOSED');
+ assert exists(select from public.api_quota_usage where workspace_id=w);
 end $$;
 rollback;

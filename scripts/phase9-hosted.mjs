@@ -58,7 +58,9 @@ export async function checkOperations({ owner, member, outsider, password }) {
       assert.equal((await call(owner, 'status')).data.alerts, width === 390)
       await page.getByLabel('Filter by action').fill('operations.stop')
       await page.getByText('operations.stop', { exact: true }).first().waitFor()
-      await page.getByLabel('Deletion request', { exact: true }).selectOption('WORKSPACE')
+      await page
+        .getByRole('combobox', { name: /Deletion request/i })
+        .selectOption('WORKSPACE')
       const button = page.getByRole('button', { name: 'Request deletion' })
       assert.ok(await button.isDisabled())
       await page.getByLabel('Type DELETE WORKSPACE').fill('DELETE WORKSPACE')

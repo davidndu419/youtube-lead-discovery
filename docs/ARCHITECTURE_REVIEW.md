@@ -159,3 +159,7 @@ The approved implementation brief moves identity, cross-campaign discovery histo
 ## Phase 7 ? Independent translation
 
 The translation worker shares the existing publication pipeline and uses independent workspace quota holds. Provider-wide free capacity and permission for external data transfer remain release gates. See [Phase 7](PHASE7.md).
+
+## Phase 9 operations (2026-12-25)
+
+YouTube derived-data restrictions conflict with scoring and profiles. Keep acquisition restricted. A successful scheduler run cannot prove remote revocation or complete erasure. Validate residual identifiers, backups, downstream caches and manual review throughput before release. See the [operating guide and compliance evidence register](PHASE9.md).

@@ -199,3 +199,7 @@ Source text and keyword matches are YouTube-derived. Treat explanations, decisio
 ## Phase 7 ? Independent translation
 
 Phase 7 adds private.translation_jobs and private.translation_holds, extends translation_records and translation_usage, and records draft confirmations, source text and provenance. Workspace reservations span both providers. See [Phase 7](PHASE7.md).
+
+## Phase 9 operations (2026-12-25)
+
+Migrations 20261225140000 and 20261225150000 add field classifications, unique pending jobs, leases, single-use refresh tickets, request deduplication, private.policy_hold and deadline and queue views. The private tick runs every five minutes. Preserve internal tombstones and immutable ledgers. See the [operating guide and compliance evidence register](PHASE9.md).
