@@ -331,6 +331,9 @@ async function runScan(db: DB, workspace: string, job: string) {
   } | null>('phase2b_claim', { ...lease, p_workspace: workspace })
   if (!claimed) return { job, claimed: false }
   try {
+    // Scans feed automated qualification. No live collection until the derived-data review is resolved.
+    if (await db.rpc<boolean>('phase9_held', { p_workspace: workspace }))
+      throw new YouTubeError('WORKLOAD_PAUSED')
     const budget = await db.rpc<{ code?: string }>('phase2b_reserve', {
       ...lease,
       p_project: projectId(),
@@ -610,7 +613,15 @@ async function disconnect(db: DB, context: Owner) {
         removed.keyVersion,
         tokenContext(context.workspaceId, removed.channel),
       )
-      if (await new GoogleOAuth(googleConfig()).revoke(token)) result = 'REVOKED'
+      const oauth = new GoogleOAuth(googleConfig())
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          if (await oauth.revoke(token)) result = 'REVOKED'
+          break
+        } catch {
+          if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 300))
+        }
+      }
     } catch {
       // Local credentials are already removed. Audit the unconfirmed revocation.
     }
@@ -660,6 +671,45 @@ export async function handleYoutube(request: Request) {
       if (typeof input.ticket !== 'string' || !uuid.test(input.ticket))
         throw new YouTubeError('INVALID_REQUEST')
       return await runEngagement(database(), input.ticket)
+    }
+    if (request.method === 'POST' && url.pathname.endsWith('/youtube/retention')) {
+      const { ticket } = parseInput(await request.json())
+      if (typeof ticket !== 'string' || !uuid.test(ticket))
+        throw new YouTubeError('INVALID_REQUEST')
+      const db = database()
+      const finish = (p_action: string, p_data: object = {}) =>
+        db.rpc('phase9_refresh', { p_ticket: ticket, p_action, p_data })
+      const work = await db.rpc<{
+        workspaceId: string
+        actorId: string
+        revision: string
+        kind: string
+        video: string | null
+      } | null>('phase9_refresh', { p_ticket: ticket, p_action: 'claim' })
+      if (!work) return new Response(null, { status: 403 })
+      const context = {
+        workspaceId: work.workspaceId,
+        actorId: work.actorId,
+        correlationId: crypto.randomUUID(),
+      }
+      try {
+        if (work.kind === 'connection') {
+          await verify(db, context)
+          await finish('verified')
+        } else if (work.kind === 'video' && work.video) {
+          const data = await gateway(db).video(
+            { ...context, revision: work.revision, purpose: 'VIDEO_VALIDATION' },
+            { apiKey: async () => required('YOUTUBE_DATA_API_KEY') },
+            work.video,
+          )
+          await finish('video', { ...data, id: work.video })
+        } else await finish('failure')
+      } catch (err) {
+        await finish(
+          safeYouTubeError(err).code === 'VIDEO_UNAVAILABLE' ? 'unavailable' : 'failure',
+        )
+      }
+      return new Response(null, { status: 204 })
     }
     if (request.method === 'POST' && url.pathname.endsWith('/youtube/tick')) {
       const input = parseInput(await request.json())

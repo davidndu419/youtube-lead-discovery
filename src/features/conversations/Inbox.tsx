@@ -318,8 +318,8 @@ const notification = z.object({
   id: z.string(),
   title: z.string(),
   display_name: z.string().nullable(),
-  campaign: z.string(),
-  conversation_id: z.string(),
+  campaign: z.string().nullable(),
+  conversation_id: z.string().nullable(),
   read_at: z.string().nullable(),
   created_at: z.string(),
 })
@@ -381,6 +381,9 @@ function Timeline({
         </div>
       )}
       <div className="flex flex-col gap-3">
+        {rows.data?.length === 0 && (
+          <p>Source messages are unavailable or have expired.</p>
+        )}
         {rows.data?.map((m) => (
           <article
             key={m.id}
@@ -546,10 +549,13 @@ export function Notifications() {
       <h1 className="text-3xl font-bold">Notifications</h1>
       {rows.isLoading && <p>Loading notifications…</p>}
       {rows.error && <p role="alert">{rows.error.message}</p>}
-      {rows.data?.length === 0 && <p>No response notifications.</p>}
+      {rows.data?.length === 0 && <p>No notifications.</p>}
       {rows.data?.map((n) => (
         <Card key={n.id} className="space-y-2 p-4">
-          <Link className="font-semibold" to={'/conversations/' + n.conversation_id}>
+          <Link
+            className="font-semibold"
+            to={n.conversation_id ? '/conversations/' + n.conversation_id : '/settings'}
+          >
             {n.title}
           </Link>
           <p>

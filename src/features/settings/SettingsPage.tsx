@@ -1,3 +1,4 @@
+import { Operations } from './Operations'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -22,9 +23,6 @@ export function SettingsPage() {
   const [manualThreshold, setManualThreshold] = useState(
     context.settings?.manual_score_threshold ?? 60,
   )
-  const [publishPaused, setPublishPaused] = useState(
-    context.settings?.global_publish_pause ?? true,
-  )
   const [message, setMessage] = useState<string>()
   const [saving, setSaving] = useState(false)
 
@@ -40,7 +38,6 @@ export function SettingsPage() {
         context.updateWorkspaceName(workspaceName.trim()),
         context.updateSettings({
           manual_score_threshold: manualThreshold,
-          global_publish_pause: publishPaused,
         }),
         preferredLanguage !== context.settings.preferred_language && tStatus.data
           ? phase7Rpc(context.workspace.id, 'configure', {
@@ -61,7 +58,9 @@ export function SettingsPage() {
       await context.refresh()
       setMessage('Settings saved securely.')
     } catch {
-      setMessage('Settings could not be saved. Your previous values remain active.')
+      setMessage(
+        'Some changes could not be saved. Reload to verify the current settings.',
+      )
     } finally {
       setSaving(false)
     }
@@ -163,15 +162,6 @@ export function SettingsPage() {
               value={manualThreshold}
             />
           </label>
-          <label className="flex items-center gap-3 self-end rounded-xl border border-slate-200 p-3 text-sm font-semibold text-slate-800">
-            <input
-              checked={publishPaused}
-              disabled={!canManage}
-              onChange={(event) => setPublishPaused(event.target.checked)}
-              type="checkbox"
-            />{' '}
-            Global publishing pause
-          </label>
         </div>
         <div className="mt-5 flex items-center gap-3">
           <Button
@@ -187,6 +177,7 @@ export function SettingsPage() {
           ) : null}
         </div>
       </Card>
+      <Operations key={context.workspace.id} />
     </section>
   )
 }

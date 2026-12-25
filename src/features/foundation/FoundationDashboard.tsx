@@ -1,3 +1,4 @@
+import { Activity } from '@/features/settings/Operations'
 import { ArrowRight, Database, ShieldCheck, UserRoundCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
@@ -46,19 +47,20 @@ export function FoundationDashboard() {
         </h1>
         <p className="mt-4 max-w-2xl text-base leading-7 text-pretty text-slate-600">
           You are signed in as {auth.user?.email ?? 'an authenticated user'} with the{' '}
-          <strong>{workspace.role}</strong> role. Later product workflows remain
-          intentionally unavailable until their approved implementation phases.
+          <strong>{workspace.role}</strong> role. Manage independent workloads and public
+          replies in Settings.
         </p>
         <div className="mt-6">
           <Button asChild>
-            <Link to="/lead-discovery">
-              View planned destinations
+            <Link to="/settings">
+              Manage operations
               <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
           </Button>
         </div>
       </section>
 
+      <Activity />
       <AIControl summary />
       <TranslationStatusSummary />
       <section aria-labelledby="foundation-capabilities">

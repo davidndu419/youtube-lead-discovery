@@ -1,3 +1,4 @@
+import { Activity } from '@/features/settings/Operations'
 import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -477,6 +478,7 @@ export function CampaignsPage({ create = false }: { create?: boolean }) {
                   </article>
                 ))}
               </Card>
+              <Activity campaign={current.id} />
               <ProspectSummary campaign={current.id} />
               {workspace && (
                 <CampaignLanguageSettings

@@ -340,6 +340,15 @@ try {
   })
   assert.ok(lastOwnerRemoval.error)
 
+  if (process.argv.includes('--operations')) {
+    const { checkOperations } = await import('./phase9-hosted.mjs')
+    await checkOperations({
+      owner: ownerA,
+      member: memberFixture,
+      outsider: ownerB,
+      password: testPassword,
+    })
+  }
   if (process.argv.includes('--quota-guard')) {
     const { checkHostedGuard } = await import('./phase2b-hosted-guard.mjs')
     await checkHostedGuard({

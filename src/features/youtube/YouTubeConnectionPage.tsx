@@ -235,8 +235,9 @@ export function YouTubeConnectionPage() {
           {confirmation ? (
             <div className="space-y-3 rounded-xl bg-slate-50 p-4">
               <p className="text-sm">
-                Disconnect YouTube? Existing comments and replies on YouTube will stay
-                there.
+                Disconnect YouTube? This removes local credentials, requests Google
+                revocation, stops publishing and schedules removal of stored YouTube data.
+                Existing public replies stay on YouTube.
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button disabled={pending} onClick={() => void act('disconnect')}>

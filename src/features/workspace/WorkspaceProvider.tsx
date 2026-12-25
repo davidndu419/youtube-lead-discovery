@@ -54,9 +54,7 @@ interface WorkspaceContextValue {
   error?: string
   refresh: () => Promise<void>
   updateSettings: (
-    changes: Partial<
-      Pick<AppSettings, 'manual_score_threshold' | 'global_publish_pause'>
-    >,
+    changes: Partial<Pick<AppSettings, 'manual_score_threshold'>>,
   ) => Promise<void>
   updateWorkspaceName: (name: string) => Promise<void>
 }

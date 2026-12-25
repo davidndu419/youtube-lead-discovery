@@ -2766,12 +2766,14 @@ export type Database = {
           attempt_count: number
           created_at: string
           id: string
+          lease_until: string | null
           outcome_metadata: NonNullable<Json>
           retention_policy_id: string
           scheduled_for: string
           source_entity_id: string
           source_entity_type: string
           status: string
+          ticket: string | null
           updated_at: string
           workspace_id: string
         }
@@ -2781,12 +2783,14 @@ export type Database = {
           attempt_count?: number
           created_at?: string
           id?: string
+          lease_until?: string | null
           outcome_metadata?: NonNullable<Json>
           retention_policy_id: string
           scheduled_for: string
           source_entity_id: string
           source_entity_type: string
           status?: string
+          ticket?: string | null
           updated_at?: string
           workspace_id: string
         }
@@ -2795,12 +2799,14 @@ export type Database = {
           attempt_count?: number
           created_at?: string
           id?: string
+          lease_until?: string | null
           outcome_metadata?: NonNullable<Json>
           retention_policy_id?: string
           scheduled_for?: string
           source_entity_id?: string
           source_entity_type?: string
           status?: string
+          ticket?: string | null
           updated_at?: string
           workspace_id?: string
         }
@@ -2824,13 +2830,17 @@ export type Database = {
       retention_policies: {
         Row: {
           action: string
+          classification: string | null
           created_at: string
           delete_within: string | null
+          dependencies: string | null
           effective_from: string
           effective_to: string | null
           id: string
           policy_basis: string
+          policy_url: string | null
           policy_version: string
+          purpose: string | null
           refresh_within: string | null
           source_data_type: string
           workspace_id: string | null
@@ -2838,26 +2848,34 @@ export type Database = {
         ComputedFields: never
         Insert: {
           action: string
+          classification?: string | null
           created_at?: string
           delete_within?: string | null
+          dependencies?: string | null
           effective_from: string
           effective_to?: string | null
           id?: string
           policy_basis: string
+          policy_url?: string | null
           policy_version: string
+          purpose?: string | null
           refresh_within?: string | null
           source_data_type: string
           workspace_id?: string | null
         }
         Update: {
           action?: string
+          classification?: string | null
           created_at?: string
           delete_within?: string | null
+          dependencies?: string | null
           effective_from?: string
           effective_to?: string | null
           id?: string
           policy_basis?: string
+          policy_url?: string | null
           policy_version?: string
+          purpose?: string | null
           refresh_within?: string | null
           source_data_type?: string
           workspace_id?: string | null
@@ -3860,6 +3878,16 @@ export type Database = {
           p_text: string
           p_workspace: string
         }
+        Returns: Json
+      }
+      phase9: {
+        Args: { p_action?: string; p_data?: Json; p_workspace: string }
+        Returns: Json
+      }
+      phase9_held: { Args: { p_workspace: string }; Returns: boolean }
+      phase9_history: { Args: { p_workspace: string }; Returns: Json }
+      phase9_refresh: {
+        Args: { p_action: string; p_data?: Json; p_ticket: string }
         Returns: Json
       }
       prospect_page: {
