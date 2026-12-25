@@ -218,8 +218,15 @@ export type Database = {
           pause_classification: boolean
           pause_generation: boolean
           preferred_language: string
+          translation_auto_fallback: boolean
+          translation_char_limit: number
+          translation_config_version: number
           translation_enabled: boolean
+          translation_fallback_provider: string | null
+          translation_outgoing_enabled: boolean
+          translation_pause: boolean
           translation_provider: string | null
+          translation_request_limit: number
           updated_at: string
           workspace_id: string
         }
@@ -240,8 +247,15 @@ export type Database = {
           pause_classification?: boolean
           pause_generation?: boolean
           preferred_language?: string
+          translation_auto_fallback?: boolean
+          translation_char_limit?: number
+          translation_config_version?: number
           translation_enabled?: boolean
+          translation_fallback_provider?: string | null
+          translation_outgoing_enabled?: boolean
+          translation_pause?: boolean
           translation_provider?: string | null
+          translation_request_limit?: number
           updated_at?: string
           workspace_id: string
         }
@@ -261,8 +275,15 @@ export type Database = {
           pause_classification?: boolean
           pause_generation?: boolean
           preferred_language?: string
+          translation_auto_fallback?: boolean
+          translation_char_limit?: number
+          translation_config_version?: number
           translation_enabled?: boolean
+          translation_fallback_provider?: string | null
+          translation_outgoing_enabled?: boolean
+          translation_pause?: boolean
           translation_provider?: string | null
+          translation_request_limit?: number
           updated_at?: string
           workspace_id?: string
         }
@@ -705,12 +726,15 @@ export type Database = {
         Row: {
           ai_context: NonNullable<Json>
           ai_revision: number
+          auto_detect_language: boolean
           auto_fallback_enabled: boolean
+          auto_translate_incoming: boolean | null
           completed_at: string | null
           created_at: string
           created_by: string
           description: string | null
           effective_processing_mode: string
+          expected_prospect_language: string | null
           id: string
           initial_scan_completed: boolean
           keyword_profile_id: string | null
@@ -727,6 +751,7 @@ export type Database = {
           name: string
           next_scan_at: string | null
           paused_at: string | null
+          preferred_reply_language: string | null
           processing_mode: string
           publishing_mode: string
           scan_mode: string
@@ -741,12 +766,15 @@ export type Database = {
         Insert: {
           ai_context?: NonNullable<Json>
           ai_revision?: number
+          auto_detect_language?: boolean
           auto_fallback_enabled?: boolean
+          auto_translate_incoming?: boolean | null
           completed_at?: string | null
           created_at?: string
           created_by: string
           description?: string | null
           effective_processing_mode?: string
+          expected_prospect_language?: string | null
           id?: string
           initial_scan_completed?: boolean
           keyword_profile_id?: string | null
@@ -763,6 +791,7 @@ export type Database = {
           name: string
           next_scan_at?: string | null
           paused_at?: string | null
+          preferred_reply_language?: string | null
           processing_mode?: string
           publishing_mode?: string
           scan_mode?: string
@@ -776,12 +805,15 @@ export type Database = {
         Update: {
           ai_context?: NonNullable<Json>
           ai_revision?: number
+          auto_detect_language?: boolean
           auto_fallback_enabled?: boolean
+          auto_translate_incoming?: boolean | null
           completed_at?: string | null
           created_at?: string
           created_by?: string
           description?: string | null
           effective_processing_mode?: string
+          expected_prospect_language?: string | null
           id?: string
           initial_scan_completed?: boolean
           keyword_profile_id?: string | null
@@ -798,6 +830,7 @@ export type Database = {
           name?: string
           next_scan_at?: string | null
           paused_at?: string | null
+          preferred_reply_language?: string | null
           processing_mode?: string
           publishing_mode?: string
           scan_mode?: string
@@ -845,10 +878,16 @@ export type Database = {
           author_display_name: string | null
           author_person_id: string | null
           created_at: string
+          detected_language_code: string | null
           id: string
           identity_status: string
           language_code: string | null
           language_confidence: number | null
+          language_detected_at: string | null
+          language_detection_source: string | null
+          language_overridden_at: string | null
+          language_overridden_by: string | null
+          language_override: string | null
           like_count: number | null
           parent_youtube_comment_id: string | null
           published_at: string
@@ -870,10 +909,16 @@ export type Database = {
           author_display_name?: string | null
           author_person_id?: string | null
           created_at?: string
+          detected_language_code?: string | null
           id?: string
           identity_status?: string
           language_code?: string | null
           language_confidence?: number | null
+          language_detected_at?: string | null
+          language_detection_source?: string | null
+          language_overridden_at?: string | null
+          language_overridden_by?: string | null
+          language_override?: string | null
           like_count?: number | null
           parent_youtube_comment_id?: string | null
           published_at: string
@@ -894,10 +939,16 @@ export type Database = {
           author_display_name?: string | null
           author_person_id?: string | null
           created_at?: string
+          detected_language_code?: string | null
           id?: string
           identity_status?: string
           language_code?: string | null
           language_confidence?: number | null
+          language_detected_at?: string | null
+          language_detection_source?: string | null
+          language_overridden_at?: string | null
+          language_overridden_by?: string | null
+          language_override?: string | null
           like_count?: number | null
           parent_youtube_comment_id?: string | null
           published_at?: string
@@ -934,10 +985,18 @@ export type Database = {
         Row: {
           author_channel_id: string | null
           author_person_id: string | null
+          author_source_language: string | null
+          author_source_text: string | null
           conversation_id: string
           created_at: string
+          detected_language_code: string | null
           id: string
           language_code: string | null
+          language_detected_at: string | null
+          language_detection_source: string | null
+          language_overridden_at: string | null
+          language_overridden_by: string | null
+          language_override: string | null
           original_text: string
           parent_youtube_comment_id: string | null
           publication_status: string
@@ -945,7 +1004,9 @@ export type Database = {
           published_text: string | null
           sender_type: string
           source_data_fetched_at: string | null
+          translation_edited_by_user: boolean
           translation_language: string | null
+          translation_provider: string | null
           translation_text: string | null
           workspace_id: string
           youtube_comment_id: string
@@ -954,10 +1015,18 @@ export type Database = {
         Insert: {
           author_channel_id?: string | null
           author_person_id?: string | null
+          author_source_language?: string | null
+          author_source_text?: string | null
           conversation_id: string
           created_at?: string
+          detected_language_code?: string | null
           id?: string
           language_code?: string | null
+          language_detected_at?: string | null
+          language_detection_source?: string | null
+          language_overridden_at?: string | null
+          language_overridden_by?: string | null
+          language_override?: string | null
           original_text: string
           parent_youtube_comment_id?: string | null
           publication_status: string
@@ -965,7 +1034,9 @@ export type Database = {
           published_text?: string | null
           sender_type: string
           source_data_fetched_at?: string | null
+          translation_edited_by_user?: boolean
           translation_language?: string | null
+          translation_provider?: string | null
           translation_text?: string | null
           workspace_id: string
           youtube_comment_id: string
@@ -973,10 +1044,18 @@ export type Database = {
         Update: {
           author_channel_id?: string | null
           author_person_id?: string | null
+          author_source_language?: string | null
+          author_source_text?: string | null
           conversation_id?: string
           created_at?: string
+          detected_language_code?: string | null
           id?: string
           language_code?: string | null
+          language_detected_at?: string | null
+          language_detection_source?: string | null
+          language_overridden_at?: string | null
+          language_overridden_by?: string | null
+          language_override?: string | null
           original_text?: string
           parent_youtube_comment_id?: string | null
           publication_status?: string
@@ -984,7 +1063,9 @@ export type Database = {
           published_text?: string | null
           sender_type?: string
           source_data_fetched_at?: string | null
+          translation_edited_by_user?: boolean
           translation_language?: string | null
+          translation_provider?: string | null
           translation_text?: string | null
           workspace_id?: string
           youtube_comment_id?: string
@@ -1445,43 +1526,79 @@ export type Database = {
       }
       message_drafts: {
         Row: {
+          approved_text: string | null
+          approved_text_hash: string | null
+          author_source_text: string | null
           conversation_id: string | null
           created_at: string
           created_by: string
           engagement_id: string | null
           expires_at: string | null
           id: string
+          source_language: string | null
           source_text: string
+          target_language: string | null
           translated_text: string | null
           translation_confirmed_at: string | null
+          translation_confirmed_by: string | null
+          translation_model: string | null
+          translation_provider: string | null
+          translation_record_id: string | null
+          translation_status: string
+          translation_version: number
           updated_at: string
+          use_original: boolean
           workspace_id: string
         }
         ComputedFields: never
         Insert: {
+          approved_text?: string | null
+          approved_text_hash?: string | null
+          author_source_text?: string | null
           conversation_id?: string | null
           created_at?: string
           created_by: string
           engagement_id?: string | null
           expires_at?: string | null
           id?: string
+          source_language?: string | null
           source_text: string
+          target_language?: string | null
           translated_text?: string | null
           translation_confirmed_at?: string | null
+          translation_confirmed_by?: string | null
+          translation_model?: string | null
+          translation_provider?: string | null
+          translation_record_id?: string | null
+          translation_status?: string
+          translation_version?: number
           updated_at?: string
+          use_original?: boolean
           workspace_id: string
         }
         Update: {
+          approved_text?: string | null
+          approved_text_hash?: string | null
+          author_source_text?: string | null
           conversation_id?: string | null
           created_at?: string
           created_by?: string
           engagement_id?: string | null
           expires_at?: string | null
           id?: string
+          source_language?: string | null
           source_text?: string
+          target_language?: string | null
           translated_text?: string | null
           translation_confirmed_at?: string | null
+          translation_confirmed_by?: string | null
+          translation_model?: string | null
+          translation_provider?: string | null
+          translation_record_id?: string | null
+          translation_status?: string
+          translation_version?: number
           updated_at?: string
+          use_original?: boolean
           workspace_id?: string
         }
         Relationships: [
@@ -1497,6 +1614,13 @@ export type Database = {
             columns: ['engagement_id']
             isOneToOne: false
             referencedRelation: 'potential_engagements'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'message_drafts_translation_record_id_fkey'
+            columns: ['translation_record_id']
+            isOneToOne: false
+            referencedRelation: 'translation_records'
             referencedColumns: ['id']
           },
           {
@@ -2446,6 +2570,8 @@ export type Database = {
         Row: {
           ai_origin: string | null
           attempt_count: number
+          author_source_language: string | null
+          author_source_text: string | null
           authorization_revision: string | null
           campaign_id: string
           checkpoint: NonNullable<Json>
@@ -2474,6 +2600,11 @@ export type Database = {
           requested_by: string | null
           reservation_id: string | null
           source_text: string
+          target_language: string | null
+          translation_edited_by_user: boolean
+          translation_model: string | null
+          translation_origin: string | null
+          translation_provider: string | null
           updated_at: string
           workspace_id: string
           youtube_published_comment_id: string | null
@@ -2482,6 +2613,8 @@ export type Database = {
         Insert: {
           ai_origin?: string | null
           attempt_count?: number
+          author_source_language?: string | null
+          author_source_text?: string | null
           authorization_revision?: string | null
           campaign_id: string
           checkpoint?: NonNullable<Json>
@@ -2510,6 +2643,11 @@ export type Database = {
           requested_by?: string | null
           reservation_id?: string | null
           source_text: string
+          target_language?: string | null
+          translation_edited_by_user?: boolean
+          translation_model?: string | null
+          translation_origin?: string | null
+          translation_provider?: string | null
           updated_at?: string
           workspace_id: string
           youtube_published_comment_id?: string | null
@@ -2517,6 +2655,8 @@ export type Database = {
         Update: {
           ai_origin?: string | null
           attempt_count?: number
+          author_source_language?: string | null
+          author_source_text?: string | null
           authorization_revision?: string | null
           campaign_id?: string
           checkpoint?: NonNullable<Json>
@@ -2545,6 +2685,11 @@ export type Database = {
           requested_by?: string | null
           reservation_id?: string | null
           source_text?: string
+          target_language?: string | null
+          translation_edited_by_user?: boolean
+          translation_model?: string | null
+          translation_origin?: string | null
+          translation_provider?: string | null
           updated_at?: string
           workspace_id?: string
           youtube_published_comment_id?: string | null
@@ -2597,6 +2742,13 @@ export type Database = {
             columns: ['reservation_id']
             isOneToOne: false
             referencedRelation: 'quota_reservations'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reply_jobs_translation_origin_fkey'
+            columns: ['translation_origin']
+            isOneToOne: false
+            referencedRelation: 'translation_records'
             referencedColumns: ['id']
           },
           {
@@ -2924,16 +3076,22 @@ export type Database = {
       }
       translation_records: {
         Row: {
+          config_version: number
           created_at: string
+          detected_source_language: string | null
+          detection_confidence: number | null
+          error_category: string | null
           id: string
           model: string
           normalization_version: number
           provider: string
+          retention_expires_at: string | null
           source_entity_id: string
           source_entity_type: string
           source_language: string
           source_text_hash: string
           status: string
+          superseded_at: string | null
           target_language: string
           translated_text: string | null
           updated_at: string
@@ -2941,32 +3099,44 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          config_version?: number
           created_at?: string
+          detected_source_language?: string | null
+          detection_confidence?: number | null
+          error_category?: string | null
           id?: string
           model: string
           normalization_version?: number
           provider: string
+          retention_expires_at?: string | null
           source_entity_id: string
           source_entity_type: string
           source_language: string
           source_text_hash: string
           status?: string
+          superseded_at?: string | null
           target_language: string
           translated_text?: string | null
           updated_at?: string
           workspace_id: string
         }
         Update: {
+          config_version?: number
           created_at?: string
+          detected_source_language?: string | null
+          detection_confidence?: number | null
+          error_category?: string | null
           id?: string
           model?: string
           normalization_version?: number
           provider?: string
+          retention_expires_at?: string | null
           source_entity_id?: string
           source_entity_type?: string
           source_language?: string
           source_text_hash?: string
           status?: string
+          superseded_at?: string | null
           target_language?: string
           translated_text?: string | null
           updated_at?: string
@@ -2984,13 +3154,23 @@ export type Database = {
       }
       translation_usage: {
         Row: {
+          billable_character_estimate: number
+          cache_hit: boolean
+          character_count: number
           comment_id: string | null
           conversation_id: string | null
+          correlation_id: string
           created_at: string
           error_category: string | null
+          estimated_cost: number
+          fallback_from_provider: string | null
           id: string
+          latency_ms: number | null
           model: string
+          operation_type: string
           provider: string
+          provider_reported_count: number | null
+          provider_reported_limit: number | null
           request_id: string | null
           source_language: string
           success: boolean
@@ -2999,13 +3179,23 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          billable_character_estimate?: number
+          cache_hit?: boolean
+          character_count?: number
           comment_id?: string | null
           conversation_id?: string | null
+          correlation_id?: string
           created_at?: string
           error_category?: string | null
+          estimated_cost?: number
+          fallback_from_provider?: string | null
           id?: string
+          latency_ms?: number | null
           model: string
+          operation_type?: string
           provider: string
+          provider_reported_count?: number | null
+          provider_reported_limit?: number | null
           request_id?: string | null
           source_language: string
           success: boolean
@@ -3013,13 +3203,23 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          billable_character_estimate?: number
+          cache_hit?: boolean
+          character_count?: number
           comment_id?: string | null
           conversation_id?: string | null
+          correlation_id?: string
           created_at?: string
           error_category?: string | null
+          estimated_cost?: number
+          fallback_from_provider?: string | null
           id?: string
+          latency_ms?: number | null
           model?: string
+          operation_type?: string
           provider?: string
+          provider_reported_count?: number | null
+          provider_reported_limit?: number | null
           request_id?: string | null
           source_language?: string
           success?: boolean
@@ -3581,6 +3781,14 @@ export type Database = {
         Returns: Json
       }
       phase6_worker: {
+        Args: { op: string; p?: Json; ticket: string }
+        Returns: Json
+      }
+      phase7: {
+        Args: { p_action?: string; p_data?: Json; p_workspace: string }
+        Returns: Json
+      }
+      phase7_worker: {
         Args: { op: string; p?: Json; ticket: string }
         Returns: Json
       }

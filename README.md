@@ -197,3 +197,7 @@ Review a qualified Potential Engagement, mark it reviewed, then write and save a
 ## AI Control Centre
 
 See [Phase 6 setup, provider policy and live acceptance](docs/PHASE6.md). Run `npm run check:ai-boundary` and `deno test supabase/functions/_shared/ai_test.ts` alongside `npm run check`. The Phase 6 rollback fixture needs no provider credentials. Live AI and automatic publishing are locked.
+
+## Phase 7 ? Independent translation
+
+Open Translation Settings to manage incoming translation and review outgoing drafts. Live dispatch stays locked pending Phase 12. See [Phase 7](docs/PHASE7.md).

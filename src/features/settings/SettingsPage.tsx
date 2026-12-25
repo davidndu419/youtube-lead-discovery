@@ -1,6 +1,12 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { useAuth } from '@/features/auth/AuthProvider'
+import {
+  phase7Rpc,
+  SUPPORTED_LANGUAGES,
+  useTranslationStatus,
+} from '@/features/translation/translation-api'
 import { useWorkspace } from '@/features/workspace/WorkspaceProvider'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -8,6 +14,7 @@ import { Card } from '@/components/ui/Card'
 export function SettingsPage() {
   const auth = useAuth()
   const context = useWorkspace()
+  const tStatus = useTranslationStatus(context.workspace?.id)
   const [workspaceName, setWorkspaceName] = useState(context.workspace?.name ?? '')
   const [preferredLanguage, setPreferredLanguage] = useState(
     context.settings?.preferred_language ?? 'en',
@@ -25,17 +32,33 @@ export function SettingsPage() {
   const canManage = context.capabilities.includes('settings.manage')
 
   async function save() {
+    if (!context.workspace || !context.settings) return
     setSaving(true)
     setMessage(undefined)
     try {
       await Promise.all([
         context.updateWorkspaceName(workspaceName.trim()),
         context.updateSettings({
-          preferred_language: preferredLanguage,
           manual_score_threshold: manualThreshold,
           global_publish_pause: publishPaused,
         }),
+        preferredLanguage !== context.settings.preferred_language && tStatus.data
+          ? phase7Rpc(context.workspace.id, 'configure', {
+              enabled: tStatus.data.enabled,
+              paused: tStatus.data.paused,
+              provider: tStatus.data.provider,
+              fallbackProvider: tStatus.data.fallbackProvider,
+              autoFallback: tStatus.data.autoFallback,
+              preferredLanguage,
+              automaticTranslation: tStatus.data.automaticTranslation,
+              outgoingEnabled: tStatus.data.outgoingEnabled,
+              defaultReplyLanguage: tStatus.data.defaultReplyLanguage,
+              charLimit: tStatus.data.charLimit,
+              requestLimit: tStatus.data.requestLimit,
+            })
+          : Promise.resolve(),
       ])
+      await context.refresh()
       setMessage('Settings saved securely.')
     } catch {
       setMessage('Settings could not be saved. Your previous values remain active.')
@@ -108,13 +131,25 @@ export function SettingsPage() {
           </label>
           <label className="text-sm font-semibold text-slate-800">
             Preferred language
-            <input
-              className="mt-2 h-10 w-full rounded-xl border border-slate-300 px-3 font-normal outline-none focus:border-blue-600"
+            <select
+              className="mt-2 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal outline-none focus:border-blue-600"
               disabled={!canManage}
-              maxLength={10}
               onChange={(event) => setPreferredLanguage(event.target.value)}
               value={preferredLanguage}
-            />
+            >
+              {SUPPORTED_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label} ({l.code})
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-xs font-normal text-slate-500">
+              Manage full translation options in{' '}
+              <Link className="text-blue-700" to="/translation-settings">
+                Translation Settings
+              </Link>
+              .
+            </span>
           </label>
           <label className="text-sm font-semibold text-slate-800">
             Manual Mode threshold

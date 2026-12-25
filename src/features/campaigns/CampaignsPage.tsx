@@ -4,6 +4,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 import { CampaignRelevance } from '@/features/keywords/CampaignRelevance'
 import { ProspectSummary } from '@/features/prospects/ProspectDirectory'
+import {
+  languageLabel,
+  phase7Rpc,
+  SUPPORTED_LANGUAGES,
+} from '@/features/translation/translation-api'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useWorkspace } from '@/features/workspace/WorkspaceProvider'
@@ -20,6 +25,10 @@ const campaign = z.object({
   created_at: z.string(),
   last_scan_at: date,
   next_scan_at: date,
+  expected_prospect_language: z.string().nullable().optional(),
+  preferred_reply_language: z.string().nullable().optional(),
+  auto_translate_incoming: z.boolean().nullable().optional(),
+  auto_detect_language: z.boolean().optional(),
 })
 const video = z.object({
   id: z.uuid(),
@@ -154,6 +163,121 @@ function CampaignForm({
       )}
       <Button disabled={busy}>{existing ? 'Save changes' : 'Create draft'}</Button>
     </form>
+  )
+}
+
+function CampaignLanguageSettings({
+  campaign: c,
+  workspaceId,
+  canManage,
+}: {
+  campaign: Campaign
+  workspaceId: string
+  canManage: boolean
+}) {
+  const cache = useQueryClient()
+  const [expectedLang, setExpectedLang] = useState(c.expected_prospect_language ?? '')
+  const [replyLang, setReplyLang] = useState(c.preferred_reply_language ?? '')
+  const [autoIncoming, setAutoIncoming] = useState(
+    c.auto_translate_incoming === null || c.auto_translate_incoming === undefined
+      ? 'inherit'
+      : c.auto_translate_incoming
+        ? 'yes'
+        : 'no',
+  )
+  const [autoDetect, setAutoDetect] = useState(c.auto_detect_language ?? true)
+
+  const saveLang = useMutation({
+    mutationFn: () =>
+      phase7Rpc(workspaceId, 'campaignLanguage', {
+        campaign: c.id,
+        expectedProspectLanguage: expectedLang || null,
+        preferredReplyLanguage: replyLang || null,
+        autoTranslateIncoming: autoIncoming === 'inherit' ? null : autoIncoming === 'yes',
+        autoDetectLanguage: autoDetect,
+      }),
+    onSuccess: () => cache.invalidateQueries({ queryKey: ['campaigns', workspaceId] }),
+  })
+
+  return (
+    <Card className="space-y-3 p-5">
+      <h2 className="text-xl font-semibold">Campaign language preferences</h2>
+      <p className="text-sm text-slate-600">
+        Expected prospect language:{' '}
+        {languageLabel(c.expected_prospect_language) === 'Undetermined'
+          ? 'Mixed / any'
+          : languageLabel(c.expected_prospect_language)}{' '}
+        · Outgoing reply preference:{' '}
+        {c.preferred_reply_language
+          ? languageLabel(c.preferred_reply_language)
+          : 'Detect per thread'}
+      </p>
+      {canManage && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-sm">
+            Expected prospect language
+            <select
+              className="mt-1 block w-full rounded border bg-white p-2"
+              value={expectedLang}
+              onChange={(e) => setExpectedLang(e.target.value)}
+            >
+              <option value="">Mixed / any language</option>
+              {SUPPORTED_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label} ({l.code})
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            Preferred outgoing reply language
+            <select
+              className="mt-1 block w-full rounded border bg-white p-2"
+              value={replyLang}
+              onChange={(e) => setReplyLang(e.target.value)}
+            >
+              <option value="">Auto (match prospect or ask)</option>
+              {SUPPORTED_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label} ({l.code})
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            Incoming translation
+            <select
+              className="mt-1 block w-full rounded border bg-white p-2"
+              value={autoIncoming}
+              onChange={(e) => setAutoIncoming(e.target.value)}
+            >
+              <option value="inherit">Inherit workspace preference</option>
+              <option value="yes">Auto-translate qualified/inbound messages</option>
+              <option value="no">Manual translate only</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-2 self-end text-sm">
+            <input
+              type="checkbox"
+              checked={autoDetect}
+              onChange={(e) => setAutoDetect(e.target.checked)}
+            />{' '}
+            Detect source language on ingestion
+          </label>
+          <div className="flex items-center gap-3 sm:col-span-2">
+            <Button
+              type="button"
+              disabled={saveLang.isPending}
+              onClick={() => saveLang.mutate()}
+            >
+              Save language preferences
+            </Button>
+            {saveLang.isSuccess && <span role="status">Language preferences saved.</span>}
+            {saveLang.error && <span role="alert">{saveLang.error.message}</span>}
+          </div>
+        </div>
+      )}
+    </Card>
   )
 }
 
@@ -354,6 +478,14 @@ export function CampaignsPage({ create = false }: { create?: boolean }) {
                 ))}
               </Card>
               <ProspectSummary campaign={current.id} />
+              {workspace && (
+                <CampaignLanguageSettings
+                  key={current.id + String(current.expected_prospect_language)}
+                  campaign={current}
+                  workspaceId={workspace.id}
+                  canManage={manage}
+                />
+              )}
               <section id="relevant-comments">
                 <CampaignRelevance key={current.id} id={current.id} />
               </section>

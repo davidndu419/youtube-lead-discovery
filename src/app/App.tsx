@@ -14,6 +14,7 @@ import { FoundationDashboard } from '@/features/foundation/FoundationDashboard'
 import { NotFoundPage } from '@/features/foundation/NotFoundPage'
 import { PlaceholderPage } from '@/features/foundation/PlaceholderPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
+import { TranslationSettingsPage } from '@/features/translation/TranslationSettingsPage'
 import { YouTubeConnectionPage } from '@/features/youtube/YouTubeConnectionPage'
 import { QuotaGuardPage } from '@/features/youtube/QuotaGuardPage'
 
@@ -46,6 +47,7 @@ export function App() {
                   '/people',
                   '/potential-engagements',
                   '/ai-control-centre',
+                  '/translation-settings',
                   '/conversations',
                   '/notifications',
                   '/settings',
@@ -68,6 +70,7 @@ export function App() {
           />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="ai-control-centre" element={<AIControl />} />
+          <Route path="translation-settings" element={<TranslationSettingsPage />} />
           <Route path="conversations/:id?" element={<Conversations />} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="campaigns" element={<CampaignsPage />} />

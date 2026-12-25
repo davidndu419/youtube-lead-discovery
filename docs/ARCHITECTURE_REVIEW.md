@@ -155,3 +155,7 @@ All pre-code gates were approved on 2026-11-19:
 ## Phase 5 scope decision, 2026-12-18
 
 The approved implementation brief moves identity, cross-campaign discovery history and candidate review into Phase 5. The earlier Phase 5 publishing proposal is deferred. Per-campaign-comment candidates preserve multiple relevant comments from a single author and retain their original evaluation after reprocessing. The product permits unresolved candidates and restricts People creation to channels observed on qualifying sources.
+
+## Phase 7 ? Independent translation
+
+The translation worker shares the existing publication pipeline and uses independent workspace quota holds. Provider-wide free capacity and permission for external data transfer remain release gates. See [Phase 7](PHASE7.md).

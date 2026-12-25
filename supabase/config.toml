@@ -28,3 +28,7 @@ verify_jwt = false
 [functions.ai]
 # Single-use database lease for workers, authenticated session for health.
 verify_jwt = false
+
+[functions.translation]
+# Single-use database lease for workers, authenticated session for health/actions.
+verify_jwt = false

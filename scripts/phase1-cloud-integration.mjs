@@ -382,6 +382,16 @@ try {
       password: testPassword,
     })
   }
+  if (process.argv.includes('--translation')) {
+    const { checkHostedTranslation } = await import('./phase7-hosted-translation.mjs')
+    await checkHostedTranslation({
+      owner: ownerA,
+      member: memberFixture,
+      outsider: ownerB,
+      service: admin,
+      password: testPassword,
+    })
+  }
   console.info(`Phase 1 Cloud DEV integration passed with isolated fixture ${runId}.`)
 } finally {
   await cleanup()

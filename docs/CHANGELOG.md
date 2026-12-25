@@ -93,3 +93,7 @@ Added progressive reply consent, manual drafts, quota-reserved publishing, uncer
 ## 2026-12-24 ? Phase 6
 
 Added workspace AI controls, campaign instructions, a leased evaluation queue, Gemini and Groq adapters, request accounting, deterministic fallback and human-reviewed first drafts. Preserved Phase 8 manual replies and conversation activation. See [operational limits](PHASE6.md).
+
+## Phase 7 ? Independent translation
+
+Added translation settings, incoming views, language controls, exact-text draft confirmation, the free-only gateway, durable jobs, cache and independent usage. Corrected cross-provider locking, stale jobs and expired cache retries. Updated vulnerable development dependencies. See [Phase 7](PHASE7.md).

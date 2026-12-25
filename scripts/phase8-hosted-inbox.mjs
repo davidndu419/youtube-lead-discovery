@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { chromium } from '@playwright/test'
 
 export async function checkHostedInbox({ owner, member, outsider, password, service }) {
+  const translation = process.argv.includes('--translation')
   const workspaceId = owner.workspaceId
   const action = (client, body) =>
     client.functions.invoke('youtube', { body: { workspaceId, ...body } })
@@ -38,6 +40,22 @@ export async function checkHostedInbox({ owner, member, outsider, password, serv
     return id
   }
   try {
+    if (translation)
+      assert.ifError(
+        (
+          await owner.client.rpc('phase7', {
+            p_workspace: workspaceId,
+            p_action: 'configure',
+            p_data: {
+              enabled: true,
+              preferredLanguage: 'en',
+              provider: 'deepl_free',
+              charLimit: 50000,
+              requestLimit: 200,
+            },
+          })
+        ).error,
+      )
     // Synthetic, already-published history for display acceptance only.
     // This workspace has no Google credential and no dispatchable work.
     const date = new Date().toISOString()
@@ -98,15 +116,38 @@ export async function checkHostedInbox({ owner, member, outsider, password, serv
       ['OPERATOR', 'First manual reply'],
       ['CONTACT', 'Prospect response'],
     ]) {
-      await insert('conversation_messages', {
+      const message = await insert('conversation_messages', {
         conversation_id: conversation,
         youtube_comment_id: 'fixture-' + sender,
         parent_youtube_comment_id: 'fixture-parent',
         sender_type: sender,
         original_text: body,
+        ...(translation && sender === 'CONTACT'
+          ? {
+              language_code: 'es',
+              original_text: 'Gracias por responder',
+              translation_text: 'Thanks for replying',
+              translation_language: 'en',
+              translation_provider: 'deepl_free',
+            }
+          : {}),
         published_at: date,
         publication_status: 'PUBLISHED',
       })
+      if (translation && sender === 'CONTACT')
+        await insert('translation_records', {
+          source_entity_type: 'conversation_message',
+          source_entity_id: message,
+          source_text_hash: createHash('sha256')
+            .update('Gracias por responder')
+            .digest('hex'),
+          source_language: 'es',
+          target_language: 'en',
+          translated_text: 'Thanks for replying',
+          provider: 'deepl_free',
+          model: 'deepl-v2-free',
+          status: 'COMPLETED',
+        })
     }
     await insert('notifications', {
       user_id: owner.user.id,
@@ -136,7 +177,13 @@ export async function checkHostedInbox({ owner, member, outsider, password, serv
       await page.getByText('Public YouTube conversation · active').waitFor()
       await page.getByText('You · Manual').waitFor()
       await page.getByText('First manual reply').waitFor()
-      await page.getByText('Prospect response', { exact: true }).waitFor()
+      if (translation) {
+        await page.getByText('Gracias por responder', { exact: true }).waitFor()
+        await page.getByRole('button', { name: 'Translated', exact: true }).click()
+        await page.getByText('Thanks for replying', { exact: true }).waitFor()
+        await page.getByLabel(/Show available translations/).uncheck()
+        await page.getByText('Gracias por responder', { exact: true }).waitFor()
+      } else await page.getByText('Prospect response', { exact: true }).waitFor()
       await page
         .getByRole('textbox', {
           name: 'This reply will be published publicly on YouTube.',

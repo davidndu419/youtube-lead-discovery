@@ -3,6 +3,11 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { AIControl } from '@/features/ai/AIControl'
+import {
+  cachedTranslationSchema,
+  useTranslationStatus,
+} from '@/features/translation/translation-api'
+import { CommentTranslationBlock } from '@/features/translation/TranslationSettingsPage'
 import { getSupabaseClient } from '@/lib/supabase'
 import { useWorkspace } from '@/features/workspace/WorkspaceProvider'
 import { youtubeAction } from '@/features/youtube/youtube-api'
@@ -73,6 +78,14 @@ const candidate = history.extend({
   discovery_threshold: z.number().nullable(),
   discovery_explanation: explanation,
   campaign_engagement_status: nullable,
+  comment_id: z.string().optional(),
+  language_code: nullable.optional(),
+  detected_language_code: nullable.optional(),
+  language_detection_source: nullable.optional(),
+  language_override: nullable.optional(),
+  translation: cachedTranslationSchema.optional(),
+  expected_prospect_language: nullable.optional(),
+  preferred_reply_language: nullable.optional(),
 })
 const summary = z.object({
   people: z.number(),
@@ -219,9 +232,13 @@ function Evidence({ value }: { value: z.infer<typeof explanation> }) {
 function Opportunity({
   row,
   detail = false,
+  preferredLanguage = 'en',
+  translationEnabled = false,
 }: {
   row: z.infer<typeof candidate>
   detail?: boolean
+  preferredLanguage?: string
+  translationEnabled?: boolean
 }) {
   return (
     <Card className="space-y-2 p-5">
@@ -240,13 +257,26 @@ function Opportunity({
         )}{' '}
         · {labels[row.status] ?? 'Pending review'} · {date(row.qualified_at)}
       </p>
-      <blockquote className="border-l-2 pl-3 break-words whitespace-pre-wrap">
-        {row.body
-          ? detail
-            ? row.body
-            : row.body.slice(0, 240)
-          : 'Source text unavailable'}
-      </blockquote>
+      {row.body && row.comment_id ? (
+        <CommentTranslationBlock
+          entityType="comment"
+          entityId={row.comment_id}
+          originalText={detail ? row.body : row.body.slice(0, 240)}
+          languageCode={row.language_code}
+          detectionSource={row.language_detection_source}
+          cachedTranslation={row.translation}
+          preferredLanguage={preferredLanguage}
+          translationEnabled={translationEnabled}
+        />
+      ) : (
+        <blockquote className="border-l-2 pl-3 break-words whitespace-pre-wrap">
+          {row.body
+            ? detail
+              ? row.body
+              : row.body.slice(0, 240)
+            : 'Source text unavailable'}
+        </blockquote>
+      )}
       <p>
         <Link to={'/campaigns/' + row.campaign_id}>{row.campaign}</Link> ·{' '}
         <a href={'https://www.youtube.com/watch?v=' + encodeURIComponent(row.video)}>
@@ -407,10 +437,14 @@ function Related({
   personId,
   campaign,
   exclude,
+  preferredLanguage,
+  translationEnabled,
 }: {
   personId: string
   campaign?: string
   exclude?: string
+  preferredLanguage: string
+  translationEnabled: boolean
 }) {
   const [offset, set] = useState(0)
   const q = useProspects(z.array(candidate), {
@@ -427,7 +461,12 @@ function Related({
       </h2>
       {q.error && <p role="alert">{q.error.message}</p>}
       {rows?.map((row) => (
-        <Opportunity key={row.id} row={row} />
+        <Opportunity
+          key={row.id}
+          row={row}
+          preferredLanguage={preferredLanguage}
+          translationEnabled={translationEnabled}
+        />
       ))}
       {rows?.length === 0 && <p>No further discoveries on this page.</p>}
       <Pages offset={offset} set={set} size={q.data?.length ?? 0} />
@@ -436,6 +475,10 @@ function Related({
 }
 export function ProspectDirectory({ kind }: { kind: Kind }) {
   const { id } = useParams()
+  const { workspace } = useWorkspace()
+  const tStatus = useTranslationStatus(workspace?.id)
+  const preferredLanguage = tStatus.data?.preferredLanguage ?? 'en'
+  const translationEnabled = Boolean(tStatus.data?.enabled && !tStatus.data?.paused)
   const [params, setParams] = useSearchParams()
   const people = kind === 'people'
   const campaign = params.get('campaign') ?? undefined
@@ -530,11 +573,22 @@ export function ProspectDirectory({ kind }: { kind: Kind }) {
           <div key={row.id} className="space-y-4">
             <Identity row={row} detail={!!id} />
             {id && row.last_engaged && <OutreachHistory id={id} />}
-            {id && <Related personId={id} />}
+            {id && (
+              <Related
+                personId={id}
+                preferredLanguage={preferredLanguage}
+                translationEnabled={translationEnabled}
+              />
+            )}
           </div>
         ) : (
           <div key={row.id} className="space-y-4">
-            <Opportunity row={row} detail={!!id} />
+            <Opportunity
+              row={row}
+              detail={!!id}
+              preferredLanguage={preferredLanguage}
+              translationEnabled={translationEnabled}
+            />
             {id && <AIControl candidate={id} />}
             {id && row.last_engaged && row.person_id && (
               <OutreachHistory id={row.person_id} />
@@ -544,10 +598,25 @@ export function ProspectDirectory({ kind }: { kind: Kind }) {
               row.result === 'RELEVANT' &&
               row.person_id &&
               !row.active_conversation && (
-                <ReplyComposer id={id} prior={!!row.last_engaged} />
+                <ReplyComposer
+                  id={id}
+                  prior={!!row.last_engaged}
+                  suggestedLanguage={
+                    row.preferred_reply_language ??
+                    (row.language_code && row.language_code !== 'und'
+                      ? row.language_code
+                      : row.expected_prospect_language)
+                  }
+                />
               )}
             {id && row.person_id && (
-              <Related personId={row.person_id} campaign={row.campaign_id} exclude={id} />
+              <Related
+                personId={row.person_id}
+                campaign={row.campaign_id}
+                exclude={id}
+                preferredLanguage={preferredLanguage}
+                translationEnabled={translationEnabled}
+              />
             )}
           </div>
         ),

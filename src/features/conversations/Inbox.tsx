@@ -4,6 +4,14 @@ import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { z } from 'zod'
 import { useWorkspace } from '@/features/workspace/WorkspaceProvider'
 import { useAuth } from '@/features/auth/AuthProvider'
+import {
+  languageLabel,
+  useTranslationStatus,
+} from '@/features/translation/translation-api'
+import {
+  CommentTranslationBlock,
+  OutgoingTranslationPanel,
+} from '@/features/translation/TranslationSettingsPage'
 import { youtubeAction, useYouTubeStatus } from '@/features/youtube/youtube-api'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -32,6 +40,15 @@ const draft = z.object({
   job: z.string().nullable().optional(),
   key: z.string().optional(),
   text: z.string().optional(),
+  authorSourceText: z.string().nullable().optional(),
+  sourceLanguage: z.string().nullable().optional(),
+  targetLanguage: z.string().nullable().optional(),
+  translatedText: z.string().nullable().optional(),
+  translationProvider: z.string().nullable().optional(),
+  translationStatus: z.string().nullable().optional(),
+  translationConfirmedAt: z.string().nullable().optional(),
+  approvedText: z.string().nullable().optional(),
+  useOriginal: z.boolean().nullable().optional(),
   state: z.string().nullable().optional(),
   reason: z.string().nullable().optional(),
   provider: z.string().nullable().optional(),
@@ -86,10 +103,12 @@ export function ReplyComposer({
   id,
   follow = false,
   prior = false,
+  suggestedLanguage,
 }: {
   id: string
   follow?: boolean
   prior?: boolean
+  suggestedLanguage?: string | null
 }) {
   const saved = useInbox('composer', draft, id)
   const { capabilities } = useWorkspace()
@@ -98,11 +117,12 @@ export function ReplyComposer({
   if (!saved.data) return <p>Loading reply draft…</p>
   return (
     <Editor
-      key={id + String(saved.data.key) + String(saved.data.state)}
+      key={id + (saved.data.state ?? 'draft')}
       id={id}
       follow={follow}
       prior={prior}
       saved={saved.data}
+      suggestedLanguage={suggestedLanguage}
     />
   )
 }
@@ -111,21 +131,37 @@ function Editor({
   follow,
   prior,
   saved,
+  suggestedLanguage,
 }: {
   id: string
   follow: boolean
   prior: boolean
   saved: z.infer<typeof draft>
+  suggestedLanguage?: string | null
 }) {
   const { workspace } = useWorkspace()
   const status = useYouTubeStatus()
+  const tStatus = useTranslationStatus(workspace?.id)
   const fresh = follow && saved.state === 'PUBLISHED'
   const [key] = useState(() =>
     fresh ? crypto.randomUUID() : (saved.key ?? crypto.randomUUID()),
   )
-  const [text, setText] = useState(fresh ? '' : (saved.text ?? ''))
+  const [text, setText] = useState(
+    fresh ? '' : (saved.authorSourceText ?? saved.text ?? ''),
+  )
+  const [translationReady, setTranslationReady] = useState({
+    finalText: fresh ? '' : (saved.approvedText ?? saved.text ?? ''),
+    requiresConfirmation: Boolean(!fresh && saved.translatedText && !saved.useOriginal),
+    confirmed: Boolean(
+      !fresh && saved.translationConfirmedAt && saved.approvedText && !saved.useOriginal,
+    ),
+    targetLanguage: saved.targetLanguage ?? '',
+  })
   const [ack, setAck] = useState(false)
   const cache = useQueryClient()
+  const outboundText = translationReady.requiresConfirmation
+    ? translationReady.finalText
+    : text
   const send = useMutation({
     mutationFn: async (publish: boolean) =>
       z.object({ state: z.string() }).parse(
@@ -133,7 +169,7 @@ function Editor({
           id,
           key,
           follow,
-          text,
+          text: outboundText,
           ack,
           publish,
         }),
@@ -157,6 +193,8 @@ function Editor({
         {recheck.error && <span role="alert">{recheck.error.message}</span>}
       </p>
     )
+  const needsConfirmation =
+    translationReady.requiresConfirmation && !translationReady.confirmed
   return (
     <Card className="space-y-3 p-4">
       <h2 className="font-semibold">Write reply</h2>
@@ -167,9 +205,31 @@ function Editor({
           rows={4}
           value={text}
           maxLength={10000}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            const next = e.target.value
+            setText(next)
+            setTranslationReady((prev) => ({
+              ...prev,
+              finalText: prev.requiresConfirmation ? prev.finalText : next,
+              confirmed: prev.requiresConfirmation ? false : true,
+            }))
+          }}
         />
       </label>
+      <OutgoingTranslationPanel
+        draftId={key}
+        targetId={id}
+        follow={follow}
+        authorText={text}
+        onAuthorTextChange={setText}
+        suggestedTargetLanguage={suggestedLanguage}
+        sourceLanguage={tStatus.data?.preferredLanguage}
+        initialTranslatedText={fresh ? null : saved.translatedText}
+        initialTargetLanguage={fresh ? null : saved.targetLanguage}
+        initialConfirmed={Boolean(!fresh && saved.translationConfirmedAt)}
+        initialUseOriginal={Boolean(saved.useOriginal)}
+        onFinalTextReady={setTranslationReady}
+      />
       {prior && (
         <label className="block">
           <input
@@ -188,13 +248,22 @@ function Editor({
       {status.data && (status.data.controls.publishing || status.data.controls.all) && (
         <p>Publishing is paused in Quota Guard.</p>
       )}
+      {needsConfirmation && (
+        <p className="text-xs text-amber-800" role="status">
+          Confirm the exact translated text above or switch back to your original text
+          before publishing.
+        </p>
+      )}
       <div className="flex gap-2">
-        <Button disabled={send.isPending} onClick={() => send.mutate(false)}>
-          Save draft
-        </Button>
+        {!translationReady.requiresConfirmation && (
+          <Button disabled={send.isPending} onClick={() => send.mutate(false)}>
+            Save draft
+          </Button>
+        )}
         <Button
           disabled={
-            !text.trim() ||
+            !outboundText.trim() ||
+            needsConfirmation ||
             send.isPending ||
             !status.data?.capabilities.reply ||
             status.data.controls.all ||
@@ -222,12 +291,26 @@ const conversation = z.object({
   preview: z.string().nullable(),
   unread_count: z.number(),
   last_message_at: z.string(),
+  prospect_language: z.string().nullish(),
+  expected_prospect_language: z.string().nullish(),
+  preferred_reply_language: z.string().nullish(),
 })
 const message = z.object({
   id: z.string(),
   sender_type: z.string(),
   authorship: z.string().nullish(),
   original_text: z.string(),
+  published_text: z.string().nullish(),
+  language_code: z.string().nullish(),
+  detected_language_code: z.string().nullish(),
+  language_detection_source: z.string().nullish(),
+  language_override: z.string().nullish(),
+  translation_text: z.string().nullish(),
+  translation_language: z.string().nullish(),
+  translation_provider: z.string().nullish(),
+  author_source_text: z.string().nullish(),
+  author_source_language: z.string().nullish(),
+  translation_edited_by_user: z.boolean().optional(),
   published_at: z.string(),
   publication_status: z.string(),
 })
@@ -267,11 +350,36 @@ function useMarkRead(kind: string) {
     onSuccess: () => cache.invalidateQueries({ queryKey: ['inbox'] }),
   })
 }
-function Timeline({ id, active }: { id: string; active: boolean }) {
+function Timeline({
+  id,
+  active,
+  suggestedLanguage,
+}: {
+  id: string
+  active: boolean
+  suggestedLanguage?: string | null
+}) {
+  const { workspace } = useWorkspace()
+  const tStatus = useTranslationStatus(workspace?.id)
+  const preferredLanguage = tStatus.data?.preferredLanguage ?? 'en'
+  const translationEnabled = Boolean(tStatus.data?.enabled && !tStatus.data?.paused)
+  const [showTranslations, setShowTranslations] = useState(true)
   const [offset, set] = useState(0)
   const rows = useInbox('messages', z.array(message), id, offset)
   return (
     <>
+      {translationEnabled && (
+        <div className="flex items-center justify-end gap-2 text-xs">
+          <label className="flex items-center gap-1">
+            <input
+              type="checkbox"
+              checked={showTranslations}
+              onChange={(e) => setShowTranslations(e.target.checked)}
+            />{' '}
+            Show available translations ({languageLabel(preferredLanguage)})
+          </label>
+        </div>
+      )}
       <div className="flex flex-col gap-3">
         {rows.data?.map((m) => (
           <article
@@ -287,7 +395,45 @@ function Timeline({ id, active }: { id: string; active: boolean }) {
                 ? 'You · ' + (m.authorship ?? 'Manual')
                 : 'Prospect'}
             </strong>
-            <p className="break-words whitespace-pre-wrap">{m.original_text}</p>
+            {m.sender_type === 'CONTACT' && showTranslations ? (
+              <CommentTranslationBlock
+                entityType="conversation_message"
+                entityId={m.id}
+                originalText={m.original_text}
+                languageCode={m.language_code}
+                detectionSource={m.language_detection_source}
+                cachedTranslation={
+                  m.translation_text
+                    ? {
+                        id: m.id,
+                        text: m.translation_text,
+                        sourceLanguage: m.language_code ?? 'und',
+                        targetLanguage: m.translation_language ?? preferredLanguage,
+                        provider: m.translation_provider ?? 'deepl_free',
+                        model: 'cached',
+                        status: 'COMPLETED',
+                      }
+                    : null
+                }
+                preferredLanguage={preferredLanguage}
+                translationEnabled={translationEnabled}
+              />
+            ) : (
+              <>
+                <p className="break-words whitespace-pre-wrap">
+                  {m.published_text ?? m.original_text}
+                </p>
+                {m.sender_type === 'OPERATOR' &&
+                  m.author_source_text &&
+                  m.author_source_text !== (m.published_text ?? m.original_text) && (
+                    <p className="mt-1 text-xs text-slate-600">
+                      Author composition ({languageLabel(m.author_source_language)}):{' '}
+                      {m.author_source_text}
+                      {m.translation_edited_by_user ? ' · Translation edited' : ''}
+                    </p>
+                  )}
+              </>
+            )}
             <small>
               {date(m.published_at)} · {human(m.publication_status)}
             </small>
@@ -296,7 +442,7 @@ function Timeline({ id, active }: { id: string; active: boolean }) {
       </div>
       {rows.error && <p role="alert">{rows.error.message}</p>}
       <Paging size={50} count={rows.data?.length ?? 0} offset={offset} set={set} />
-      {active && <ReplyComposer id={id} follow />}
+      {active && <ReplyComposer id={id} follow suggestedLanguage={suggestedLanguage} />}
     </>
   )
 }
@@ -369,7 +515,16 @@ export function Conversations() {
             </Button>
           )}
           {id ? (
-            <Timeline id={row.id} active={row.status === 'ACTIVE'} />
+            <Timeline
+              id={row.id}
+              active={row.status === 'ACTIVE'}
+              suggestedLanguage={
+                row.preferred_reply_language ??
+                (row.prospect_language && row.prospect_language !== 'und'
+                  ? row.prospect_language
+                  : row.expected_prospect_language)
+              }
+            />
           ) : (
             <p>{row.preview}</p>
           )}

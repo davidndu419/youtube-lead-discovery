@@ -127,3 +127,7 @@ Manual outreach starts with a reviewed, currently relevant candidate and a resol
 ## Revised sequence ? December 24, 2026
 
 Phase 6 AI Mode precedes Phase 7 translation, Phase 9 remaining controls, retention and compliance, Phase 10 hardening and release preparation, Phase 11 comprehensive usability redesign and Phase 12 end-to-end acceptance. Finish development and redesign before manual acceptance. Phase 8 implementation stands with controlled publishing and activation still pending. Maintain cloud, GitHub and Vercel parity each phase. See [Phase 6 controls and the deferred acceptance register](PHASE6.md).
+
+## Phase 7 ? Independent translation
+
+Translation settings and reviewed drafts are independent of AI Mode. The Phase 12 register retains live provider, privacy, cost and publication acceptance. Phase 9 awaits approval. See [Phase 7](PHASE7.md).

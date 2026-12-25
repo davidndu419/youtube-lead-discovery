@@ -1,4 +1,5 @@
 import { AIControl } from '@/features/ai/AIControl'
+import { CommentTranslationBlock } from '@/features/translation/TranslationSettingsPage'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -133,7 +134,20 @@ export function CampaignRelevance({ id }: { id: string }) {
                 {r.author ?? 'Unknown author'} · Video {r.video}
                 {r.source === 'legacy_page' && ' · From stored campaign video'}
               </p>
-              <blockquote>{r.body}</blockquote>
+              {r.comment_id ? (
+                <CommentTranslationBlock
+                  entityType="comment"
+                  entityId={r.comment_id}
+                  originalText={r.body}
+                  languageCode={r.language_code}
+                  detectionSource={r.language_detection_source}
+                  cachedTranslation={r.translation}
+                  preferredLanguage={data.preferredLanguage}
+                  translationEnabled={data.translationEnabled}
+                />
+              ) : (
+                <blockquote>{r.body}</blockquote>
+              )}
               <p>
                 {r.decision_source} {r.ai_reason}
               </p>

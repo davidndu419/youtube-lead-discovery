@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { getSupabaseClient } from '@/lib/supabase'
+import { cachedTranslationSchema } from '@/features/translation/translation-api'
 import type { Database } from '@/types/database.generated'
 
 const entry = z.object({
@@ -39,6 +40,8 @@ export type Profile = z.infer<typeof profile>
 export const reviewSchema = z.object({
   version: z.string().nullable(),
   profile: z.string().nullable(),
+  preferredLanguage: z.string().default('en'),
+  translationEnabled: z.boolean().default(false),
   summary: z.object({
     observed: z.number(),
     relevant: z.number(),
@@ -48,6 +51,7 @@ export const reviewSchema = z.object({
   rows: z.array(
     z.object({
       id: z.string(),
+      comment_id: z.string().optional(),
       body: z.string(),
       author: z.string().nullable(),
       source: z.string(),
@@ -55,6 +59,11 @@ export const reviewSchema = z.object({
       result: z.string(),
       decision_source: z.string().optional(),
       ai_reason: z.string().nullish(),
+      language_code: z.string().nullish(),
+      detected_language_code: z.string().nullish(),
+      language_detection_source: z.string().nullish(),
+      language_override: z.string().nullish(),
+      translation: cachedTranslationSchema.optional(),
       profile: z.string().nullable(),
       version_number: z.number().nullable(),
       score: z.number().nullable(),

@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { OutgoingTranslationPanel } from '@/features/translation/TranslationSettingsPage'
 import { useWorkspace } from '@/features/workspace/WorkspaceProvider'
 import { getSupabaseClient } from '@/lib/supabase'
 import { Card } from '@/components/ui/Card'
@@ -345,43 +347,17 @@ export function AIControl({
               </p>
               {j.original &&
                 (j.review === 'PENDING' && can ? (
-                  <form
-                    key={j.final_text}
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      save.mutate([
-                        (e.nativeEvent.submitter as HTMLButtonElement).value,
-                        {
-                          job: j.id,
-                          text: field(new FormData(e.currentTarget), 'reply'),
-                        },
-                      ])
-                    }}
-                  >
-                    <p>
-                      AI suggestion. Approval queues this exact text for public posting on
-                      YouTube.
-                    </p>
-                    <textarea
-                      className={input}
-                      name="reply"
-                      defaultValue={j.final_text ?? j.original}
-                      maxLength={480}
-                    />
-                    <fieldset disabled={save.isPending} className="flex flex-wrap gap-2">
-                      <Button type="submit" value="edit">
-                        Save edit
-                      </Button>
-                      <Button type="submit" value="reject">
-                        Reject
-                      </Button>
-                      {a.mode === 'APPROVAL_REQUIRED' && (
-                        <Button type="submit" value="approve">
-                          Approve and publish
-                        </Button>
-                      )}
-                    </fieldset>
-                  </form>
+                  <AIDraftReviewForm
+                    key={j.id + (j.final_text ?? j.original)}
+                    jobId={j.id}
+                    candidateId={candidate!}
+                    initialText={j.final_text ?? j.original}
+                    canApprove={a.mode === 'APPROVAL_REQUIRED'}
+                    busy={save.isPending}
+                    onSubmit={(action, text, draftId) =>
+                      save.mutate([action, { job: j.id, text, draftId }])
+                    }
+                  />
                 ) : (
                   <p>{j.final_text ?? j.original}</p>
                 ))}
@@ -397,5 +373,89 @@ export function AIControl({
       )}
       {save.data && <p role="status">{human(save.data.state)}</p>}
     </Card>
+  )
+}
+
+function AIDraftReviewForm({
+  jobId,
+  candidateId,
+  initialText,
+  canApprove,
+  busy,
+  onSubmit,
+}: {
+  jobId: string
+  candidateId: string
+  initialText: string
+  canApprove: boolean
+  busy: boolean
+  onSubmit: (action: string, text: string, draftId: string) => void
+}) {
+  const [draftId] = useState(() => crypto.randomUUID())
+  const [replyText, setReplyText] = useState(initialText)
+  const [translationReady, setTranslationReady] = useState({
+    finalText: initialText,
+    requiresConfirmation: false,
+    confirmed: true,
+    targetLanguage: '',
+  })
+  const outboundText = translationReady.requiresConfirmation
+    ? translationReady.finalText
+    : replyText
+  const needsConfirmation =
+    translationReady.requiresConfirmation && !translationReady.confirmed
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        const action = (e.nativeEvent.submitter as HTMLButtonElement).value
+        if (action === 'approve' && needsConfirmation) return
+        onSubmit(action, action === 'approve' ? outboundText : replyText, draftId)
+      }}
+    >
+      <p>AI suggestion. Approval queues this exact text for public posting on YouTube.</p>
+      <textarea
+        className={input}
+        name="reply"
+        value={replyText}
+        onChange={(e) => {
+          const next = e.target.value
+          setReplyText(next)
+          setTranslationReady((prev) => ({
+            ...prev,
+            finalText: prev.requiresConfirmation ? prev.finalText : next,
+            confirmed: prev.requiresConfirmation ? false : true,
+          }))
+        }}
+        maxLength={480}
+      />
+      <OutgoingTranslationPanel
+        draftId={draftId}
+        targetId={candidateId}
+        follow={false}
+        authorText={replyText}
+        onAuthorTextChange={setReplyText}
+        onFinalTextReady={setTranslationReady}
+      />
+      <fieldset disabled={busy} className="mt-2 flex flex-wrap gap-2">
+        <Button type="submit" value="edit">
+          Save edit
+        </Button>
+        <Button type="submit" value="reject">
+          Reject
+        </Button>
+        {canApprove && (
+          <Button type="submit" value="approve" disabled={needsConfirmation}>
+            Approve and publish
+          </Button>
+        )}
+      </fieldset>
+      {jobId && needsConfirmation && (
+        <p className="mt-1 text-xs text-amber-800" role="status">
+          Confirm the exact translated text before approving this AI draft.
+        </p>
+      )}
+    </form>
   )
 }

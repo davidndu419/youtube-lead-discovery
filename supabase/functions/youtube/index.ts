@@ -837,7 +837,7 @@ export async function handleYoutube(request: Request) {
       case 'campaignList':
       case 'campaignDetail': {
         const columns =
-          'id,name,description,status,scan_mode,monitoring_interval_minutes,created_at,last_scan_at,next_scan_at'
+          'id,name,description,status,scan_mode,monitoring_interval_minutes,created_at,last_scan_at,next_scan_at,expected_prospect_language,preferred_reply_language,auto_translate_incoming,auto_detect_language'
         let query = db.client
           .from('campaigns')
           .select(columns)
