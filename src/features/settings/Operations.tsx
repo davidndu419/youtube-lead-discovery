@@ -1,3 +1,4 @@
+import { useDebounced } from '@/lib/useDebounced'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -124,7 +125,8 @@ export function Operations() {
   const id = workspace?.id
   const client = useQueryClient()
   const [offset, page] = useState(0)
-  const [filter, search] = useState('')
+  const [inputFilter, search] = useState('')
+  const filter = useDebounced(inputFilter)
   const [scope, choose] = useState('ACCOUNT')
   const [confirm, type] = useState('')
   const admin = role === 'owner' || role === 'admin'
@@ -155,7 +157,8 @@ export function Operations() {
             ? { scope, confirm }
             : {},
       ),
-    onSuccess: async () => {
+    onSuccess: async (_, action) => {
+      if (action === 'delete') client.removeQueries({ type: 'inactive' })
       type('')
       await client.invalidateQueries()
     },
@@ -242,6 +245,14 @@ export function Operations() {
             The worker checks deadlines every five minutes, including during pauses.
           </p>
           <Totals values={s.maintenance} />
+          {((s.maintenance.Expired ?? 0) > 0 ||
+            (s.maintenance['Cleanup failures (24h)'] ?? 0) > 0 ||
+            (s.maintenance['Cleanup due'] ?? 0) >= 30) && (
+            <p role="alert" className="font-semibold text-red-800">
+              Retention requires investigation. Pause collection, check failed jobs and
+              confirm cleanup before resuming.
+            </p>
+          )}
           <p className="text-sm">
             Scheduler history covers the last 24 hours. A successful tick does not prove
             an individual job succeeded.
@@ -290,7 +301,7 @@ export function Operations() {
             <input
               className={input}
               maxLength={60}
-              value={filter}
+              value={inputFilter}
               onChange={(e) => {
                 search(e.target.value)
                 page(0)

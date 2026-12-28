@@ -40,6 +40,9 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Check initial and per-file JavaScript budgets
+        run: node scripts/check-bundle.mjs
+
       - name: Scan source and bundle for credential patterns
         run: npm run check:secrets
 

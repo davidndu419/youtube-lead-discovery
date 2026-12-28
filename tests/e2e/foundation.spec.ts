@@ -32,3 +32,18 @@ test('an invalid reset session provides a safe recovery action', async ({ page }
   ).toBeVisible()
   await expect(page.getByRole('link', { name: 'Request a new link' })).toBeVisible()
 })
+
+test('a protected deep link and refresh do not download private views before login', async ({
+  page,
+}) => {
+  const protectedFiles: string[] = []
+  page.on('request', (r) => {
+    if (/(CampaignsPage|Operations|AppShell|Inbox|ProspectDirectory)[.-]/.test(r.url()))
+      protectedFiles.push(r.url())
+  })
+  await page.goto('/people/11111111-1111-4111-8111-111111111111')
+  await expect(page.getByLabel('Email address')).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel('Email address')).toBeVisible()
+  expect(protectedFiles).toEqual([])
+})

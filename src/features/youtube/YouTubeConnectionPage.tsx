@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -40,6 +41,7 @@ const callbackMessages: Record<string, string> = {
 }
 
 export function YouTubeConnectionPage() {
+  const cache = useQueryClient()
   const { workspace, capabilities, role } = useWorkspace()
   const status = useYouTubeStatus()
   const [params, setParams] = useSearchParams()
@@ -72,6 +74,7 @@ export function YouTubeConnectionPage() {
       if (action === 'verify')
         setNotice({ text: 'The connected YouTube channel was verified.' })
       if (action === 'disconnect') {
+        cache.removeQueries({ type: 'inactive' })
         setConfirmation(false)
         setNotice({
           text: revocationUnconfirmed(data)

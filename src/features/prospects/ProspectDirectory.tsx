@@ -1,3 +1,4 @@
+import { useDebounced } from '@/lib/useDebounced'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -483,8 +484,12 @@ export function ProspectDirectory({ kind }: { kind: Kind }) {
   const people = kind === 'people'
   const campaign = params.get('campaign') ?? undefined
   const filter = params.get('filter') ?? ''
-  const search = params.get('q') ?? ''
-  const offset = Math.max(0, Number.parseInt(params.get('offset') ?? '0', 10) || 0)
+  const search = (params.get('q') ?? '').slice(0, 120)
+  const requested = Number(params.get('offset'))
+  const offset =
+    Number.isInteger(requested) && requested >= 0 && requested <= 2147483647
+      ? requested
+      : 0
   function change(key: string, value: string) {
     const next = new URLSearchParams(params)
     next.delete('offset')
@@ -496,7 +501,7 @@ export function ProspectDirectory({ kind }: { kind: Kind }) {
     p_kind: kind,
     p_campaign: campaign,
     p_filter: filter,
-    p_search: search,
+    p_search: useDebounced(search),
     p_offset: offset,
     p_person: people ? id : undefined,
     p_candidate: people ? undefined : id,
@@ -529,6 +534,7 @@ export function ProspectDirectory({ kind }: { kind: Kind }) {
               Search people
               <input
                 className="block rounded border p-2"
+                maxLength={120}
                 value={search}
                 onChange={(e) => change('q', e.target.value)}
               />

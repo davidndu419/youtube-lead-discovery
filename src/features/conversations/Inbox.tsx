@@ -1,3 +1,4 @@
+import { useDebounced } from '@/lib/useDebounced'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
@@ -453,12 +454,13 @@ export function Conversations() {
   const { id } = useParams()
   const [offset, set] = useState(0)
   const [search, setSearch] = useState('')
+  const settledSearch = useDebounced(search)
   const rows = useInbox(
     'conversations',
     z.array(conversation),
     id,
     id ? 0 : offset,
-    id ? '' : search,
+    id ? '' : settledSearch,
   )
   const read = useMarkRead('conversationRead')
   return (

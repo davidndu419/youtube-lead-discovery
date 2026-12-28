@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import { AuthFormField } from './AuthFormField'
 import { AuthNotice } from './AuthNotice'
@@ -11,21 +11,16 @@ import { useZodForm } from '@/hooks/useZodForm'
 
 export function SignInPage() {
   const { signIn } = useAuth()
-  const navigate = useNavigate()
-  const location = useLocation()
   const [searchParams] = useSearchParams()
   const [submitError, setSubmitError] = useState<string>()
   const form = useZodForm<SignInValues>(signInSchema, {
     defaultValues: { email: '', password: '' },
   })
 
-  const from = (location.state as { from?: string } | null)?.from ?? '/'
-
   const onSubmit = form.handleSubmit(async (values) => {
     setSubmitError(undefined)
     try {
       await signIn(values.email, values.password)
-      void navigate(from, { replace: true })
     } catch (error) {
       setSubmitError(authErrorMessage(error))
     }

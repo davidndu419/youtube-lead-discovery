@@ -46,20 +46,27 @@ export function AuthProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     const supabase = getSupabaseClient()
     let active = true
+    let authEventReceived = false
 
-    void supabase.auth.getSession().then(({ data, error }) => {
-      if (!active) return
-      if (error) {
-        setSession(null)
-        setStatus('unauthenticated')
-        return
-      }
-      setSession(data.session)
-      setStatus(data.session ? 'authenticated' : 'unauthenticated')
-    })
+    void supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active || authEventReceived) return
+        if (error) {
+          setSession(null)
+          setStatus('unauthenticated')
+          return
+        }
+        setSession(data.session)
+        setStatus(data.session ? 'authenticated' : 'unauthenticated')
+      })
+      .catch(() => {
+        if (active && !authEventReceived) setStatus('unauthenticated')
+      })
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return
+      authEventReceived = true
       setSession(nextSession)
       setStatus(nextSession ? 'authenticated' : 'unauthenticated')
       setRecoverySession(event === 'PASSWORD_RECOVERY')

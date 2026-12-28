@@ -125,7 +125,9 @@ function renderApp(initialEntry = '/') {
 describe('Authenticated application shell', () => {
   it('shows the verified channel and distinguishes measured usage from estimated capacity', async () => {
     renderApp('/youtube-connection?result=connected')
-    expect(await screen.findByText('Verified fixture channel')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Verified fixture channel', {}, { timeout: 4000 }),
+    ).toBeInTheDocument()
     expect(
       screen.getByText('YouTube channel verified and connected.'),
     ).toBeInTheDocument()

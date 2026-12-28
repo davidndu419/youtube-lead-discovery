@@ -1,3 +1,5 @@
+import { Recovery } from '@/app/Recovery'
+import { Suspense } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { LogOut, Menu, UserRound, X } from 'lucide-react'
 import { useState } from 'react'
@@ -60,7 +62,11 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
   const currentItem =
-    navigationItems.find((item) => item.path === location.pathname) ?? navigationItems[0]
+    navigationItems.find(
+      (item) =>
+        item.path === location.pathname ||
+        (item.path !== '/' && location.pathname.startsWith(item.path + '/')),
+    ) ?? navigationItems[0]
   const auth = useAuth()
   const workspace = useWorkspace()
   const [signOutError, setSignOutError] = useState<string>()
@@ -194,7 +200,11 @@ export function AppShell() {
           className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
           id="main-content"
         >
-          <Outlet />
+          <Recovery key={location.pathname}>
+            <Suspense fallback={<p role="status">Loading page...</p>}>
+              <Outlet />
+            </Suspense>
+          </Recovery>
         </main>
       </div>
     </div>

@@ -75,6 +75,57 @@ export async function checkOperations({ owner, member, outsider, password }) {
         .getByText(/Disconnected/i)
         .first()
         .waitFor()
+      if (process.argv.includes('--release')) {
+        const routes = [
+          'campaigns',
+          'potential-engagements',
+          'people',
+          'conversations',
+          'notifications',
+          'ai-control-centre',
+          'translation-settings',
+          'keyword-management',
+          'settings',
+        ]
+        for (const path of routes) {
+          if (width < 768)
+            await page.getByRole('button', { name: 'Open navigation menu' }).click()
+          const started = Date.now()
+          const link = page.locator('nav a[href="/' + path + '"]:visible').first()
+          await link.click()
+          const main = page.locator('main')
+          await main.locator('h1,h2').first().waitFor()
+          if (path === 'ai-control-centre')
+            await main.getByRole('heading', { name: /AI Control Centre/ }).waitFor()
+          if (path === 'settings')
+            await main.getByText(/Azure live dispatch is locked/).waitFor()
+          if (path === 'people') {
+            const search = main.getByLabel('Search people')
+            let requests = 0
+            page.on('request', (r) => {
+              if (
+                r.url().endsWith('/rpc/prospect_page') &&
+                r.method() === 'POST' &&
+                r.postDataJSON().p_search
+              )
+                requests++
+            })
+            await search.pressSequentially('synthetic', { delay: 20 })
+            await page.waitForTimeout(900)
+            assert.equal(requests, 1)
+          }
+          assert.equal(
+            await page.evaluate(
+              () =>
+                globalThis.document.documentElement.scrollWidth >
+                globalThis.innerWidth + 2,
+            ),
+            false,
+            path + ' horizontal overflow',
+          )
+          console.log('Route passed', path, width, Date.now() - started)
+        }
+      }
       await page.close()
       console.log('Hosted operational controls passed', width)
     }

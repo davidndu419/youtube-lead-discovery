@@ -447,7 +447,18 @@ export function CampaignsPage({ create = false }: { create?: boolean }) {
                       />
                     )}
                     <h3>
-                      <a href={v.video_url}>{v.video_title ?? v.youtube_video_id}</a>
+                      {/^[A-Za-z0-9_-]{11}$/.test(v.youtube_video_id) ? (
+                        <a
+                          href={
+                            'https://www.youtube.com/watch?v=' +
+                            encodeURIComponent(v.youtube_video_id)
+                          }
+                        >
+                          {v.video_title ?? v.youtube_video_id}
+                        </a>
+                      ) : (
+                        'Video unavailable'
+                      )}
                     </h3>
                     <p>
                       {v.youtube_video_id} · {v.video_channel_title ?? v.video_channel_id}
