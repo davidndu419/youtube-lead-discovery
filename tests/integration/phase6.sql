@@ -27,6 +27,25 @@ begin
  perform public.reprocess_campaign_comments(c);
  perform public.phase6(w,'reprocess',jsonb_build_object('campaign',c));
  assert (select count(*)=1 from private.ai_jobs where workspace_id=w);
+ -- Synthetic mixed queues. Roll back before exercising individual dispatch rules.
+ begin
+   for n in 1..30 loop
+    insert into public.comments(workspace_id,youtube_comment_id,youtube_thread_id,youtube_video_id,author_channel_id,text_original,published_at)
+     values(w,'load-'||n,'thread-'||n,'abcDEF01234','UC'||lpad(n::text,22,'0'),'edit',now()) returning id into source;
+    insert into public.campaign_comments(workspace_id,campaign_id,comment_id) values(w,c,source);
+    insert into private.translation_jobs(workspace_id,source_entity_type,source_entity_id,source_text_hash,source_language,target_language,idempotency_key)
+     values(w,'comment',source,private.sha256_hex('edit'),'en','fr',source::text);
+    insert into public.campaign_videos(workspace_id,campaign_id,youtube_video_id,video_url,next_scan_at)
+     values(w,c,lpad(n::text,11,'0'),'fixture-'||n,now());
+   end loop;
+   perform private.campaign_enqueue((select x from public.campaigns x where id=c),'INITIAL_SCAN',actor,gen_random_uuid());
+   perform public.reprocess_campaign_comments(c);
+   assert (select count(*)=31 from private.ai_jobs where workspace_id=w);
+   assert (select count(*)=30 from private.translation_jobs where workspace_id=w);
+   assert (select count(*)=30 from public.scan_jobs where workspace_id=w);
+   assert (select count(*)=91 from private.phase9_queue where private.phase9_queue.w=(select initial_workspace_id from public.user_profiles where user_id=actor));
+   raise sqlstate 'Z1010';
+ exception when sqlstate 'Z1010' then null;end;
  update private.ai_jobs set state='PROCESSING',lease=gen_random_uuid(),attempts=1,due=now()+interval '1 minute' where workspace_id=w returning lease into strict token;
  assert public.phase6_worker(token,'claim')->'task'->>'comment'='edit';
  assert public.phase6_worker(token,'reserve','{"provider":"Gemini"}')='true';

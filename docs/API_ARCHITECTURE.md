@@ -259,3 +259,7 @@ The phase7 RPC handles workspace actions. The translation Edge Function validate
 ## Phase 9 operations (2026-12-25)
 
 Authenticated phase9 accepts workspace, action and data. Actions are status, metrics, notifications, stop and delete. phase9_history requires audit.read. Only the service may use phase9_refresh and phase9_held. POST /functions/v1/youtube/retention consumes an expiring ticket and obtains the workspace and credential revision server-side. Never log tickets. See the [operating guide and compliance evidence register](PHASE9.md).
+
+## Phase 10 engineering (2026-12-28)
+
+Session-specific caches and protected route imports bound startup work. Translation admission applies workspace and server-wide provider limits. Mutations have no automatic retries. See the [Phase 10 report](PHASE10.md).

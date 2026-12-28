@@ -203,3 +203,7 @@ Phase 7 adds private.translation_jobs and private.translation_holds, extends tra
 ## Phase 9 operations (2026-12-25)
 
 Migrations 20261225140000 and 20261225150000 add field classifications, unique pending jobs, leases, single-use refresh tickets, request deduplication, private.policy_hold and deadline and queue views. The private tick runs every five minutes. Preserve internal tombstones and immutable ledgers. See the [operating guide and compliance evidence register](PHASE9.md).
+
+## Phase 10 engineering (2026-12-28)
+
+20261228170000 adds private.retention_turn, deadline and history indexes and grant and evaluation guards. 20261228171500 adds private.provider_window with 31-day pruning. Neither table is browser accessible. See the [Phase 10 report](PHASE10.md).

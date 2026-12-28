@@ -713,3 +713,7 @@ Independent translation is implemented with locked external dispatch. Live accep
 ## Phase 9 operations (2026-12-25)
 
 Phase 9 delivers Settings, activity summaries, the publication stop, retention and compliance evidence. Account completion, legal review and live proof remain open. Keep Phase 10 hardening, Phase 11 redesign and Phase 12 acceptance separate. See the [operating guide and compliance evidence register](PHASE9.md).
+
+## Phase 10 engineering (2026-12-28)
+
+Review [release gates](RELEASE_READINESS.md) and [workflow inventory](UI_UX_AUDIT.md). Preserve separate Phase 11 redesign and Phase 12 live authorization. See the [Phase 10 report](PHASE10.md).

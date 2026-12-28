@@ -205,3 +205,7 @@ Open Translation Settings to manage incoming translation and review outgoing dra
 ## Phase 9 operations (2026-12-25)
 
 Open Settings for publishing stop, notifications, maintenance, audit and confirmed deletion requests. Verified YouTube connections are under a policy hold for qualification scans. Live AI, translation and automatic publishing remain locked. See the [operating guide and compliance evidence register](docs/PHASE9.md).
+
+## Phase 10 engineering (2026-12-28)
+
+Run node scripts/check-bundle.mjs after building and node scripts/phase1-cloud-integration.mjs --operations --release for authorized synthetic hosted coverage. See the [Phase 10 report](docs/PHASE10.md).

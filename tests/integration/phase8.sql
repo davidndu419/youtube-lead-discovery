@@ -84,6 +84,18 @@ begin
  assert (select count(*)=2 from public.conversation_messages where conversation_id=conv);
  assert (select count(*)=1 from public.notifications where conversation_id=conv and user_id=actor);
  assert public.phase8_inbox(w,actor,'messages',conv,0,'')->0->>'sender_type'='OPERATOR';
+ begin
+   select jsonb_agg(jsonb_build_object('id','more-'||i,'parent','parent','author',prospect,'published',first_time+i*interval '1 minute','body','synthetic')) into replies from generate_series(1,50)i;
+   for k in 1..2 loop
+     update public.monitor_jobs set lease_owner=owner_id::text,lease_expires_at=now()+interval '2 minutes' where id=mid;
+     perform public.phase8_observe(mid,owner_id,replies,null);
+   end loop;
+   assert (select count(*)=52 from public.conversation_messages where conversation_id=conv);
+   assert jsonb_array_length(public.phase8_inbox(w,actor,'messages',conv,0,''))=50;
+   assert jsonb_array_length(public.phase8_inbox(w,actor,'messages',conv,50,''))=2;
+   assert jsonb_array_length(public.phase8_inbox(w,actor,'notifications',null,0,''))=25;
+   raise sqlstate 'Z1011';
+ exception when sqlstate 'Z1011' then null;end;
  perform public.phase8_inbox(w,actor,'conversationRead',conv,0,'');
  assert (select unread_count=0 from public.conversations where id=conv);
  perform public.phase8_inbox(w,member_id,'notificationRead',(select id from public.notifications where conversation_id=conv and user_id=actor),0,'');

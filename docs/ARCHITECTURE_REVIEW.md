@@ -163,3 +163,7 @@ The translation worker shares the existing publication pipeline and uses indepen
 ## Phase 9 operations (2026-12-25)
 
 YouTube derived-data restrictions conflict with scoring and profiles. Keep acquisition restricted. A successful scheduler run cannot prove remote revocation or complete erasure. Validate residual identifiers, backups, downstream caches and manual review throughput before release. See the [operating guide and compliance evidence register](PHASE9.md).
+
+## Phase 10 engineering (2026-12-28)
+
+III.L analytics exceptions do not establish permission to score commenters. Keep acquisition and evaluation restricted. Obtain written clarification and product approval before any change. See the [Phase 10 report](PHASE10.md).

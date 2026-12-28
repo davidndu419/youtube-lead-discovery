@@ -2616,3 +2616,8 @@ The [Phase 6 rollout](PHASE6.md) governs workspace AI behavior. Only enabled pos
 ## Phase 9 operations (2026-12-25)
 
 The authoritative operational stop uses the existing workspace publishing pause. Consent withdrawal and source loss override dispatch. Refresh success alone can advance expiry. Private acquisition controls remain in force pending policy clarification. See the [operating guide and compliance evidence register](PHASE9.md).
+
+
+## Phase 10 engineering (2026-12-28)
+
+Protected routes load on demand. Retention rotates workspace service order. Global translation caps supplement workspace allowances. The policy review leaves qualification restricted. No product substitution is approved. See the [Phase 10 report](PHASE10.md).

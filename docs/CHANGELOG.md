@@ -101,3 +101,7 @@ Added translation settings, incoming views, language controls, exact-text draft 
 ## Phase 9 operations (2026-12-25)
 
 Added workspace activity, emergency publication stop, operational notices, worker diagnostics, retention and deletion workflows. Retired the isolated Phase 7 fixture while preserving its audit and usage history. See the [operating guide and compliance evidence register](PHASE9.md).
+
+## Phase 10 engineering (2026-12-28)
+
+Split protected screens, isolated caches, added CSP and asset budgets, fixed mobile overflow, hardened policy checks, private permissions, retention and translation limits. See the [Phase 10 report](PHASE10.md).

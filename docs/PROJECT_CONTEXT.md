@@ -135,3 +135,7 @@ Translation settings and reviewed drafts are independent of AI Mode. The Phase 1
 ## Phase 9 operations (2026-12-25)
 
 Development uses a shared cloud backend. The scheduler is active. Preserve the private acquisition hold, cost controls and immutable evidence. Live acceptance remains in Phase 12. See the [operating guide and compliance evidence register](PHASE9.md).
+
+## Phase 10 engineering (2026-12-28)
+
+Shared project kpiiaivxihdnmalrevxn has 28 migrations. CI account restriction, recovery evidence, data policy and external authorization remain open. See the [Phase 10 report](PHASE10.md).
