@@ -132,6 +132,10 @@ export function Operations() {
   const admin = role === 'owner' || role === 'admin'
   const q = useQuery({
     queryKey: ['operations', id, offset, filter],
+    placeholderData: (previous, query) =>
+      query?.queryKey[1] === id && previous
+        ? { ...previous, audit: previous.audit ? [] : undefined }
+        : undefined,
     enabled: !!id,
     queryFn: async () => status.parse(await rpc(id!, 'status', { filter, offset })),
     refetchInterval: 30000,
@@ -317,7 +321,11 @@ export function Operations() {
               <small>Reference {a.correlation_id ?? 'Unavailable'}</small>
             </div>
           ))}
-          {!s.audit.length && <p>No matching actions.</p>}
+          {!s.audit.length && (
+            <p role="status">
+              {q.isPlaceholderData ? 'Filtering actions...' : 'No matching actions.'}
+            </p>
+          )}
           <div className="flex gap-3">
             <Button disabled={!offset} onClick={() => page(offset - 10)}>
               Newer

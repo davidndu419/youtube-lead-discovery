@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { chromium } from '@playwright/test'
+import { chromium, expect } from '@playwright/test'
 export async function checkOperations({ owner, member, outsider, password }) {
   const w = owner.workspaceId
   const call = (fixture, p_action, p_data = {}) =>
@@ -56,7 +56,15 @@ export async function checkOperations({ owner, member, outsider, password }) {
       await toggle.click()
       assert.ok((await response).ok())
       assert.equal((await call(owner, 'status')).data.alerts, width === 390)
+      await expect(toggle).toBeEnabled({ timeout: 30000 })
+      const filtered = page.waitForResponse(
+        (r) =>
+          r.url().endsWith('/rpc/phase9') &&
+          r.request().method() === 'POST' &&
+          r.request().postDataJSON().p_data?.filter === 'operations.stop',
+      )
       await page.getByLabel('Filter by action').fill('operations.stop')
+      assert.ok((await filtered).ok())
       await page.getByText('operations.stop', { exact: true }).first().waitFor()
       await page
         .getByRole('combobox', { name: /Deletion request/i })
@@ -64,7 +72,7 @@ export async function checkOperations({ owner, member, outsider, password }) {
       const button = page.getByRole('button', { name: 'Request deletion' })
       assert.ok(await button.isDisabled())
       await page.getByLabel('Type DELETE WORKSPACE').fill('DELETE WORKSPACE')
-      assert.ok(await button.isEnabled())
+      await expect(button).toBeEnabled()
       await page.goto(origin + '/quota-guard')
       await page
         .getByRole('heading', { name: /Quota Guard/i })
@@ -97,6 +105,15 @@ export async function checkOperations({ owner, member, outsider, password }) {
           await main.locator('h1,h2').first().waitFor()
           if (path === 'ai-control-centre')
             await main.getByRole('heading', { name: /AI Control Centre/ }).waitFor()
+          if (path === 'translation-settings')
+            await main
+              .getByText('Live external dispatch safety lock active', { exact: true })
+              .waitFor()
+          if (path === 'ai-control-centre')
+            await main
+              .getByText(/Free tier only. Provider requests are blocked/)
+              .first()
+              .waitFor()
           if (path === 'settings')
             await main.getByText(/Azure live dispatch is locked/).waitFor()
           if (path === 'people') {

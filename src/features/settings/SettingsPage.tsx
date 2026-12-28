@@ -67,7 +67,10 @@ export function SettingsPage() {
   }
 
   return (
-    <section aria-labelledby="settings-title" className="max-w-4xl space-y-6">
+    <section
+      aria-labelledby="settings-title"
+      className="max-w-4xl min-w-0 space-y-6 [overflow-wrap:anywhere] [&_.grid>*]:min-w-0 [&_button]:whitespace-normal [&_input]:max-w-full [&_select]:max-w-full"
+    >
       <div>
         <p className="text-sm font-semibold text-blue-700">Workspace controls</p>
         <h1
@@ -163,7 +166,7 @@ export function SettingsPage() {
             />
           </label>
         </div>
-        <div className="mt-5 flex items-center gap-3">
+        <div className="mt-5 flex flex-wrap items-center gap-3">
           <Button
             disabled={!canManage || saving || !workspaceName.trim()}
             onClick={() => void save()}

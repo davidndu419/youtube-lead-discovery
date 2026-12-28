@@ -108,6 +108,12 @@ begin
 
   update private.translation_jobs set state = 'PROCESSING', lease = gen_random_uuid(), lease_expires_at = now() + interval '2 minutes', attempts = 1 where id = job_id returning lease into strict token;
   assert (public.phase7_worker(token, 'claim')->'task'->>'text') = 'Necesito ayuda con la edición de mis videos.';
+  -- A shared credential must stop at its server-wide cap, even for a fresh workspace.
+  begin
+    insert into private.provider_window values(gen_random_uuid(),'deepl_free',500000,clock_timestamp());
+    assert public.phase7_worker(token,'reserve','{"provider":"deepl_free"}')='false'::jsonb;
+    raise sqlstate 'Z1001';
+  exception when sqlstate 'Z1001' then null;end;
   assert public.phase7_worker(token, 'reserve', '{"provider":"deepl_free"}') = 'true'::jsonb;
   assert public.phase7_worker(token, 'reserve', '{"provider":"deepl_free"}') = 'false'::jsonb;
   assert public.phase7_worker(token, 'record', '{"provider":"deepl_free","translatedText":"I need help editing my videos.","detectedSourceLanguage":"es","characterCount":43,"latencyMs":120}') = 'true'::jsonb;
