@@ -1,33 +1,41 @@
-import { ShieldCheck } from 'lucide-react'
+import { RadioTower, MessageSquareText, Check, ArrowDown } from 'lucide-react'
 import { Link, Outlet } from 'react-router-dom'
-
 export function AuthLayout() {
   return (
-    <main className="grid min-h-screen bg-slate-50 lg:grid-cols-[minmax(0,1fr)_minmax(28rem,0.8fr)]">
-      <section className="hidden bg-slate-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <Link className="text-lg font-black tracking-tight" to="/sign-in">
+    <main className="grid min-h-screen bg-white lg:grid-cols-2">
+      <section className="hidden flex-col justify-between bg-[#131f39] p-14 text-white lg:flex">
+        <Link className="brand" to="/sign-in">
+          <span>
+            <RadioTower size={21} />
+          </span>
           SignalDesk
         </Link>
-        <div className="max-w-xl">
-          <ShieldCheck aria-hidden="true" className="size-10 text-blue-300" />
-          <h1 className="mt-6 text-4xl font-bold tracking-tight text-balance">
-            A private workspace for deliberate YouTube engagement.
-          </h1>
-          <p className="mt-4 max-w-lg text-base leading-7 text-slate-300">
-            Every account begins with an isolated workspace. Database policies—not browser
-            routes—enforce that boundary.
+        <div className="mx-auto max-w-md space-y-6">
+          <p className="eyebrow !text-indigo-200">YouTube workspace</p>
+          <h2 className="text-4xl font-semibold tracking-tight">
+            Keep the conversation in context.
+          </h2>
+          <p className="text-slate-300">
+            Organize videos, review public comments and prepare replies with your team.
           </p>
+          <div className="rounded-xl border border-white/15 bg-white/5 p-6">
+            <p className="lineup">
+              <MessageSquareText /> Review a public comment
+            </p>
+            <ArrowDown className="my-3 text-indigo-300" />
+            <p className="lineup">
+              <Check /> Check the audience and exact wording
+            </p>
+          </div>
         </div>
-        <p className="text-sm text-slate-400">
-          Phase 1 · Authentication and workspace isolation
-        </p>
+        <p className="text-sm text-slate-300">Replies appear publicly on YouTube.</p>
       </section>
-      <section className="flex min-h-screen items-center justify-center px-4 py-12 sm:px-8">
-        <div className="w-full max-w-md">
-          <Link
-            className="mb-8 inline-block text-lg font-black tracking-tight text-slate-950 lg:hidden"
-            to="/sign-in"
-          >
+      <section className="flex items-center justify-center px-6 py-12">
+        <div className="w-full max-w-sm">
+          <Link className="brand mb-10 lg:hidden" to="/sign-in">
+            <span>
+              <RadioTower size={21} />
+            </span>
             SignalDesk
           </Link>
           <Outlet />

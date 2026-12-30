@@ -112,7 +112,7 @@ function Editor({
         <textarea name="description" defaultValue={profile?.description ?? ''} />
       </label>
       {(['POSITIVE', 'EXCLUSION'] as const).map((kind) => (
-        <fieldset key={kind} className="space-y-2">
+        <fieldset key={kind} className="panel space-y-2">
           <legend>{kind === 'POSITIVE' ? 'Positive keywords' : 'Exclusions'}</legend>
           <label>
             One phrase per line
@@ -184,36 +184,39 @@ function Editor({
           )}
         </fieldset>
       ))}
-      <label>
-        Relevance threshold
-        <input
-          name="threshold"
-          type="number"
-          required
-          min="0"
-          max="100"
-          defaultValue={version?.threshold ?? 60}
-        />
-      </label>
-      <label>
-        <input
-          name="question"
-          type="checkbox"
-          defaultChecked={version?.questionEnabled ?? false}
-        />{' '}
-        Score a question mark
-      </label>
-      <label>
-        Question weight
-        <input
-          name="weight"
-          type="number"
-          required
-          min="-100"
-          max="100"
-          defaultValue={version?.questionWeight ?? 0}
-        />
-      </label>
+      <details className="panel">
+        <summary>Advanced scoring rules</summary>
+        <label>
+          Relevance threshold
+          <input
+            name="threshold"
+            type="number"
+            required
+            min="0"
+            max="100"
+            defaultValue={version?.threshold ?? 60}
+          />
+        </label>
+        <label>
+          <input
+            name="question"
+            type="checkbox"
+            defaultChecked={version?.questionEnabled ?? false}
+          />{' '}
+          Score a question mark
+        </label>
+        <label>
+          Question weight
+          <input
+            name="weight"
+            type="number"
+            required
+            min="-100"
+            max="100"
+            defaultValue={version?.questionWeight ?? 0}
+          />
+        </label>
+      </details>
       {(validation || save.error) && (
         <p role="alert">{validation || save.error?.message}</p>
       )}
@@ -254,11 +257,21 @@ export function KeywordManagement() {
       <h1 className="text-3xl font-semibold">
         {profile?.name ?? (id === 'new' ? 'Create profile' : 'Keyword Management')}
       </h1>
+      <p className="hint">
+        Positive phrases can add weight. Exclusions reduce it or block a match entirely.
+        Live qualification is restricted.
+      </p>
+      <Link to="/help#example">Explore a synthetic rule example</Link>
       {id && <Link to={path}>All profiles</Link>}
       {!id && (
         <>
           {manage && <Link to={path + '/new'}>Create profile</Link>}
-          {!query.data?.length && <p>No keyword profiles yet.</p>}
+          {!query.data?.length && (
+            <p>
+              No keyword profiles yet. Create a profile, add phrases and activate a
+              version before assigning it to a campaign.
+            </p>
+          )}
           {query.data?.map((p) => (
             <Card key={p.id} className="space-y-2 p-4">
               <h2>

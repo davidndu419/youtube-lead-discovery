@@ -1,3 +1,4 @@
+import { useCampaignChoices } from '../campaigns/useCampaignChoices'
 import { useDebounced } from '@/lib/useDebounced'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -145,7 +146,11 @@ export function ProspectSummary({ campaign }: { campaign: string }) {
           {q.data.unresolved} unresolved authors
         </p>
       )}
-      {q.error && <p role="alert">{q.error.message}</p>}
+      {q.error && (
+        <p role="alert">
+          Records could not load. <Button onClick={() => void q.refetch()}>Retry</Button>
+        </p>
+      )}
       <nav aria-label="Campaign prospects" className="flex flex-wrap gap-4 text-blue-700">
         <a href="#relevant-comments">Relevant comments</a>
         <Link to={'/people?campaign=' + campaign}>People in campaign</Link>
@@ -258,6 +263,7 @@ function Opportunity({
         )}{' '}
         · {labels[row.status] ?? 'Pending review'} · {date(row.qualified_at)}
       </p>
+      <span className="eyebrow">Source comment</span>
       {row.body && row.comment_id ? (
         <CommentTranslationBlock
           entityType="comment"
@@ -270,7 +276,10 @@ function Opportunity({
           translationEnabled={translationEnabled}
         />
       ) : (
-        <blockquote className="border-l-2 pl-3 break-words whitespace-pre-wrap">
+        <blockquote
+          dir="auto"
+          className="border-l-2 pl-3 break-words whitespace-pre-wrap"
+        >
           {row.body
             ? detail
               ? row.body
@@ -292,7 +301,10 @@ function Opportunity({
             : 'Evaluation unavailable'}{' '}
         · Score {row.score ?? 'unavailable'} · Threshold {row.threshold ?? 'unavailable'}
       </p>
-      <Evidence value={row.explanation} />
+      <details>
+        <summary>Why this decision was recorded</summary>
+        <Evidence value={row.explanation} />
+      </details>
       {row.person_id ? (
         <>
           <p>
@@ -482,6 +494,7 @@ export function ProspectDirectory({ kind }: { kind: Kind }) {
   const translationEnabled = Boolean(tStatus.data?.enabled && !tStatus.data?.paused)
   const [params, setParams] = useSearchParams()
   const people = kind === 'people'
+  const choices = useCampaignChoices(id ? null : workspace)
   const campaign = params.get('campaign') ?? undefined
   const filter = params.get('filter') ?? ''
   const search = (params.get('q') ?? '').slice(0, 120)
@@ -520,6 +533,15 @@ export function ProspectDirectory({ kind }: { kind: Kind }) {
   return (
     <section className="max-w-5xl space-y-4">
       <h1 className="text-3xl font-bold">{title}</h1>
+      <p className="hint">
+        {people
+          ? 'Review existing channel records and earlier conversations. Names alone never establish identity.'
+          : 'Check the original comment, review earlier replies and decide whether to draft a public response.'}
+      </p>
+      <p className="notice">
+        New qualification and profiling are restricted. Only available workspace records
+        are shown.
+      </p>
       {id ? (
         <Link
           className="text-blue-700"
@@ -529,6 +551,21 @@ export function ProspectDirectory({ kind }: { kind: Kind }) {
         </Link>
       ) : (
         <div className="flex flex-wrap items-end gap-3">
+          <label>
+            Campaign
+            <select
+              value={campaign ?? ''}
+              className="block max-w-full"
+              onChange={(e) => change('campaign', e.target.value)}
+            >
+              <option value="">All campaigns</option>
+              {choices.data?.campaigns.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
           {people && (
             <label>
               Search people
@@ -595,7 +632,12 @@ export function ProspectDirectory({ kind }: { kind: Kind }) {
               preferredLanguage={preferredLanguage}
               translationEnabled={translationEnabled}
             />
-            {id && <AIControl candidate={id} />}
+            {id && (
+              <details className="panel">
+                <summary>AI assistance · live processing locked</summary>
+                <AIControl candidate={id} />
+              </details>
+            )}
             {id && row.last_engaged && row.person_id && (
               <OutreachHistory id={row.person_id} />
             )}
@@ -605,6 +647,13 @@ export function ProspectDirectory({ kind }: { kind: Kind }) {
               row.person_id &&
               !row.active_conversation && (
                 <ReplyComposer
+                  destination={
+                    row.campaign +
+                    ' · Video ' +
+                    row.video +
+                    ' · ' +
+                    (row.author ?? 'Comment author')
+                  }
                   id={id}
                   prior={!!row.last_engaged}
                   suggestedLanguage={

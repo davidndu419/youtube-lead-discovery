@@ -1,4 +1,5 @@
 import {
+  CircleHelp,
   Bell,
   Bot,
   Cable,
@@ -24,7 +25,7 @@ export interface NavigationItem {
 
 export const navigationItems: NavigationItem[] = [
   {
-    label: 'Dashboard',
+    label: 'Overview',
     path: '/',
     icon: LayoutDashboard,
     description: 'Operational overview and database-derived performance metrics.',
@@ -42,7 +43,7 @@ export const navigationItems: NavigationItem[] = [
     description: 'Manage campaign schedules, videos, checkpoints and scan history.',
   },
   {
-    label: 'Potential Engagements',
+    label: 'Engagements',
     path: '/potential-engagements',
     icon: UserRoundSearch,
     description: 'Review qualified campaign comments before first-reply action.',
@@ -100,5 +101,11 @@ export const navigationItems: NavigationItem[] = [
     path: '/settings',
     icon: Settings,
     description: 'Manage workspace-level application defaults and preferences.',
+  },
+  {
+    label: 'Help & Setup',
+    path: '/help',
+    icon: CircleHelp,
+    description: 'Setup checklist and guided example.',
   },
 ]

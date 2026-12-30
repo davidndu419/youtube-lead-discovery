@@ -101,6 +101,10 @@ export function YouTubeConnectionPage() {
       <h1 id="youtube-heading" className="text-3xl font-bold tracking-tight">
         YouTube Connection
       </h1>
+      <p className="hint">
+        A connection does not authorize qualification or profiling. YouTube policy review
+        remains open.
+      </p>
       {notice ? <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p> : null}
       {result && !notice && (result !== 'connected' || connected) ? (
         <p role={result === 'connected' ? 'status' : 'alert'}>

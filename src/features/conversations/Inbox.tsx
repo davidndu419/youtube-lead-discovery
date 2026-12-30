@@ -1,3 +1,5 @@
+import { Fragment } from 'react'
+import * as Dialog from '@radix-ui/react-dialog'
 import { useDebounced } from '@/lib/useDebounced'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -54,7 +56,17 @@ const draft = z.object({
   reason: z.string().nullable().optional(),
   provider: z.string().nullable().optional(),
 })
-const human = (state: string) => state.toLowerCase().replaceAll('_', ' ')
+const human = (state: string) =>
+  (
+    ({
+      PUBLICATION_UNKNOWN: 'Checking publication outcome. Do not submit again',
+      RECONCILING: 'Checking the public thread',
+      WAITING_FOR_RESPONSE: 'Waiting for a response',
+      NEEDS_REVIEW: 'Publication uncertain. Check the public thread before trying again',
+      PUBLISHED: 'published',
+      QUEUED: 'queued for publication',
+    }) as Record<string, string>
+  )[state] ?? state.toLowerCase().replaceAll('_', ' ')
 export function OutreachHistory({ id }: { id: string }) {
   const { workspace } = useWorkspace()
   const { user } = useAuth()
@@ -101,6 +113,7 @@ export function OutreachHistory({ id }: { id: string }) {
   )
 }
 export function ReplyComposer({
+  destination,
   id,
   follow = false,
   prior = false,
@@ -109,6 +122,7 @@ export function ReplyComposer({
   id: string
   follow?: boolean
   prior?: boolean
+  destination?: string
   suggestedLanguage?: string | null
 }) {
   const saved = useInbox('composer', draft, id)
@@ -120,6 +134,7 @@ export function ReplyComposer({
     <Editor
       key={id + (saved.data.state ?? 'draft')}
       id={id}
+      destination={destination}
       follow={follow}
       prior={prior}
       saved={saved.data}
@@ -128,6 +143,7 @@ export function ReplyComposer({
   )
 }
 function Editor({
+  destination,
   id,
   follow,
   prior,
@@ -138,6 +154,7 @@ function Editor({
   follow: boolean
   prior: boolean
   saved: z.infer<typeof draft>
+  destination?: string
   suggestedLanguage?: string | null
 }) {
   const { workspace } = useWorkspace()
@@ -158,6 +175,7 @@ function Editor({
     ),
     targetLanguage: saved.targetLanguage ?? '',
   })
+  const [review, setReview] = useState<{ text: string; channel: string } | null>(null)
   const [ack, setAck] = useState(false)
   const cache = useQueryClient()
   const outboundText = translationReady.requiresConfirmation
@@ -196,14 +214,33 @@ function Editor({
     )
   const needsConfirmation =
     translationReady.requiresConfirmation && !translationReady.confirmed
+  const ready =
+    !!outboundText.trim() &&
+    !needsConfirmation &&
+    !send.isPending &&
+    !!status.data?.capabilities.reply &&
+    !status.data.controls.all &&
+    !status.data.controls.publishing &&
+    (!prior || ack)
   return (
     <Card className="space-y-3 p-4">
       <h2 className="font-semibold">Write reply</h2>
+      <p className="hint">
+        {follow
+          ? 'Only you can choose to publish a follow-up.'
+          : 'Check the original comment and any earlier outreach first.'}{' '}
+        {text !== (saved.authorSourceText ?? saved.text ?? '')
+          ? 'Unsaved changes'
+          : saved.text
+            ? 'Saved draft'
+            : ''}
+      </p>
       <label className="block">
         This reply will be published publicly on YouTube.
         <textarea
           className="mt-2 block w-full rounded border p-3"
-          rows={4}
+          dir="auto"
+          rows={3}
           value={text}
           maxLength={10000}
           onChange={(e) => {
@@ -261,20 +298,68 @@ function Editor({
             Save draft
           </Button>
         )}
-        <Button
-          disabled={
-            !outboundText.trim() ||
-            needsConfirmation ||
-            send.isPending ||
-            !status.data?.capabilities.reply ||
-            status.data.controls.all ||
-            status.data.controls.publishing ||
-            (prior && !ack)
+        <Dialog.Root
+          open={!!review}
+          onOpenChange={(open) =>
+            setReview(
+              open
+                ? {
+                    text: outboundText,
+                    channel: status.data?.connection?.channelId ?? '',
+                  }
+                : null,
+            )
           }
-          onClick={() => send.mutate(true)}
         >
-          Publish reply
-        </Button>
+          <Dialog.Trigger asChild>
+            <Button
+              disabled={!ready || !destination || !status.data?.connection?.channelId}
+            >
+              Publish reply
+            </Button>
+          </Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-950/50" />
+            <Dialog.Content className="panel fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[min(92vw,32rem)] -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-auto [overflow-wrap:anywhere]">
+              <Dialog.Title className="text-xl font-bold">
+                Publish publicly on YouTube?
+              </Dialog.Title>
+              <Dialog.Description>
+                Anyone can read this reply. Check the channel, destination and final text.
+              </Dialog.Description>
+              <p>
+                Posting as{' '}
+                <strong>{status.data?.connection?.title ?? review?.channel}</strong>
+              </p>
+              <p>{destination}</p>
+              <blockquote
+                className="rounded-lg bg-slate-100 p-4 whitespace-pre-wrap"
+                dir="auto"
+              >
+                {review?.text}
+              </blockquote>
+              <div className="lineup">
+                <Dialog.Close asChild>
+                  <Button variant="secondary">Back to editing</Button>
+                </Dialog.Close>
+                <Button
+                  disabled={
+                    !ready ||
+                    review?.text !== outboundText ||
+                    !review?.channel ||
+                    review.channel !== status.data?.connection?.channelId
+                  }
+                  onClick={() => {
+                    setReview(null)
+                    send.mutate(true)
+                  }}
+                >
+                  Publish this exact reply
+                </Button>
+              </div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
       </div>
       {send.data && <p role="status">{human(send.data.state)}</p>}
       {send.error && <p role="alert">{send.error.message}</p>}
@@ -352,12 +437,14 @@ function useMarkRead(kind: string) {
   })
 }
 function Timeline({
+  destination,
   id,
   active,
   suggestedLanguage,
 }: {
   id: string
   active: boolean
+  destination?: string
   suggestedLanguage?: string | null
 }) {
   const { workspace } = useWorkspace()
@@ -381,72 +468,98 @@ function Timeline({
           </label>
         </div>
       )}
-      <div className="flex flex-col gap-3">
+      <div
+        className="timeline flex flex-col gap-3"
+        aria-label="Public messages"
+        role="region"
+      >
         {rows.data?.length === 0 && (
           <p>Source messages are unavailable or have expired.</p>
         )}
-        {rows.data?.map((m) => (
-          <article
-            key={m.id}
-            className={
-              m.sender_type === 'OPERATOR'
-                ? 'max-w-[85%] self-end rounded-xl bg-blue-50 p-3'
-                : 'max-w-[85%] self-start rounded-xl bg-slate-100 p-3'
-            }
-          >
-            <strong>
-              {m.sender_type === 'OPERATOR'
-                ? 'You · ' + (m.authorship ?? 'Manual')
-                : 'Prospect'}
-            </strong>
-            {m.sender_type === 'CONTACT' && showTranslations ? (
-              <CommentTranslationBlock
-                entityType="conversation_message"
-                entityId={m.id}
-                originalText={m.original_text}
-                languageCode={m.language_code}
-                detectionSource={m.language_detection_source}
-                cachedTranslation={
-                  m.translation_text
-                    ? {
-                        id: m.id,
-                        text: m.translation_text,
-                        sourceLanguage: m.language_code ?? 'und',
-                        targetLanguage: m.translation_language ?? preferredLanguage,
-                        provider: m.translation_provider ?? 'deepl_free',
-                        model: 'cached',
-                        status: 'COMPLETED',
-                      }
-                    : null
-                }
-                preferredLanguage={preferredLanguage}
-                translationEnabled={translationEnabled}
-              />
-            ) : (
-              <>
-                <p className="break-words whitespace-pre-wrap">
-                  {m.published_text ?? m.original_text}
-                </p>
-                {m.sender_type === 'OPERATOR' &&
-                  m.author_source_text &&
-                  m.author_source_text !== (m.published_text ?? m.original_text) && (
-                    <p className="mt-1 text-xs text-slate-600">
-                      Author composition ({languageLabel(m.author_source_language)}):{' '}
-                      {m.author_source_text}
-                      {m.translation_edited_by_user ? ' · Translation edited' : ''}
-                    </p>
-                  )}
-              </>
+        {rows.data?.map((m, i, all) => (
+          <Fragment key={m.id}>
+            {(!i ||
+              new Date(all[i - 1]!.published_at).toDateString() !==
+                new Date(m.published_at).toDateString()) && (
+              <time className="hint self-center" dateTime={m.published_at}>
+                {new Date(m.published_at).toLocaleDateString()}
+              </time>
             )}
-            <small>
-              {date(m.published_at)} · {human(m.publication_status)}
-            </small>
-          </article>
+            <article
+              dir="auto"
+              key={m.id}
+              className={
+                m.sender_type === 'OPERATOR'
+                  ? 'max-w-[85%] self-end rounded-xl bg-blue-50 p-3'
+                  : 'max-w-[85%] self-start rounded-xl bg-white p-3'
+              }
+            >
+              <strong>
+                {m.sender_type === 'OPERATOR'
+                  ? 'You · ' + (m.authorship ?? 'Manual')
+                  : 'Prospect'}
+              </strong>
+              {m.sender_type === 'CONTACT' && showTranslations ? (
+                <CommentTranslationBlock
+                  entityType="conversation_message"
+                  entityId={m.id}
+                  originalText={m.original_text}
+                  languageCode={m.language_code}
+                  detectionSource={m.language_detection_source}
+                  cachedTranslation={
+                    m.translation_text
+                      ? {
+                          id: m.id,
+                          text: m.translation_text,
+                          sourceLanguage: m.language_code ?? 'und',
+                          targetLanguage: m.translation_language ?? preferredLanguage,
+                          provider: m.translation_provider ?? 'deepl_free',
+                          model: 'cached',
+                          status: 'COMPLETED',
+                        }
+                      : null
+                  }
+                  preferredLanguage={preferredLanguage}
+                  translationEnabled={translationEnabled}
+                />
+              ) : (
+                <>
+                  <p className="break-words whitespace-pre-wrap">
+                    {m.published_text ?? m.original_text}
+                  </p>
+                  {m.sender_type === 'OPERATOR' &&
+                    m.author_source_text &&
+                    m.author_source_text !== (m.published_text ?? m.original_text) && (
+                      <p className="mt-1 text-xs text-slate-600">
+                        Author composition ({languageLabel(m.author_source_language)}):{' '}
+                        {m.author_source_text}
+                        {m.translation_edited_by_user ? ' · Translation edited' : ''}
+                      </p>
+                    )}
+                </>
+              )}
+              <small>
+                {date(m.published_at)} · {human(m.publication_status)}
+              </small>
+            </article>
+          </Fragment>
         ))}
       </div>
-      {rows.error && <p role="alert">{rows.error.message}</p>}
+      {rows.error && (
+        <p role="alert">
+          Messages could not load.{' '}
+          <Button onClick={() => void rows.refetch()}>Retry</Button>
+        </p>
+      )}
       <Paging size={50} count={rows.data?.length ?? 0} offset={offset} set={set} />
-      {active && <ReplyComposer id={id} follow suggestedLanguage={suggestedLanguage} />}
+      {active && (
+        <ReplyComposer
+          destination={destination}
+          id={id}
+          follow
+          suggestedLanguage={suggestedLanguage}
+        />
+      )}
     </>
   )
 }
@@ -454,122 +567,231 @@ export function Conversations() {
   const { id } = useParams()
   const [offset, set] = useState(0)
   const [search, setSearch] = useState('')
-  const settledSearch = useDebounced(search)
-  const rows = useInbox(
+  const [unread, filter] = useState(false)
+  const settled = useDebounced(search)
+  const list = useInbox(
+    'conversations',
+    z.array(conversation),
+    undefined,
+    offset,
+    settled,
+  )
+  const detail = useInbox(
     'conversations',
     z.array(conversation),
     id,
     id ? 0 : offset,
-    id ? '' : settledSearch,
+    id ? '' : settled,
   )
   const read = useMarkRead('conversationRead')
+  const row = id ? detail.data?.find((x) => x.id === id) : undefined
+  const visible = list.data?.filter((x) => !unread || x.unread_count)
   return (
-    <section className="max-w-4xl space-y-4">
-      <h1 className="text-3xl font-bold">Conversations</h1>
-      {id ? (
-        <Link to="/conversations">All conversations</Link>
-      ) : (
-        <label className="block">
-          Search conversations
-          <input
-            className="ml-2 rounded border p-2"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value)
-              set(0)
-            }}
-          />
-        </label>
-      )}
-      {rows.isLoading && <p>Loading conversations…</p>}
-      {rows.error && <p role="alert">{rows.error.message}</p>}
-      {rows.data?.length === 0 && <p>No matching public YouTube conversations.</p>}
-      {rows.data?.map((row) => (
-        <Card className="space-y-2 p-4" key={row.id}>
-          <div className="flex items-center gap-2">
-            {row.avatar_url && (
-              <img
-                src={row.avatar_url}
-                alt=""
-                className="size-9 rounded-full"
-                referrerPolicy="no-referrer"
+    <section className="stack">
+      <div>
+        <h1>Conversations</h1>
+        <p className="hint">
+          These are public YouTube threads. A conversation starts when the same person
+          responds after your first reply.
+        </p>
+      </div>
+      <div className={'split ' + (id ? 'show-thread' : 'show-list')}>
+        <aside aria-label="Conversation list">
+          <div className="space-y-3 p-4">
+            <input
+              aria-label="Search conversations"
+              type="search"
+              placeholder="Search conversations"
+              className="w-full"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value)
+                set(0)
+              }}
+            />
+            <label className="lineup">
+              <input
+                type="checkbox"
+                checked={unread}
+                onChange={(e) => filter(e.target.checked)}
               />
-            )}
-            <Link className="font-semibold" to={'/conversations/' + row.id}>
-              {row.display_name ?? 'YouTube prospect'}
-            </Link>
+              Unread on this page
+            </label>
           </div>
-          <p>Public YouTube conversation · {human(row.status)}</p>
-          <p>
-            {row.campaign} ·{' '}
-            <a
-              href={
-                'https://www.youtube.com/watch?v=' +
-                encodeURIComponent(row.video) +
-                '&lc=' +
-                encodeURIComponent(row.parent)
-              }
-            >
-              View video and thread
-            </a>
-          </p>
-          <small>{date(row.last_message_at)}</small>
-          {!!row.unread_count && (
-            <Button onClick={() => read.mutate(row.id)}>
-              Mark {row.unread_count} unread as read
+          {list.isLoading && <p role="status">Loading conversations…</p>}
+          {list.error && (
+            <Button onClick={() => void list.refetch()}>
+              Retry loading conversations
             </Button>
           )}
-          {id ? (
-            <Timeline
-              id={row.id}
-              active={row.status === 'ACTIVE'}
-              suggestedLanguage={
-                row.preferred_reply_language ??
-                (row.prospect_language && row.prospect_language !== 'und'
-                  ? row.prospect_language
-                  : row.expected_prospect_language)
-              }
-            />
-          ) : (
-            <p>{row.preview}</p>
+          {visible?.length === 0 && (
+            <p className="p-4">
+              No matching public YouTube conversations. Check your filters or{' '}
+              <Link to="/potential-engagements">review engagements</Link>.
+            </p>
           )}
-        </Card>
-      ))}
-      {!id && (
-        <Paging size={25} count={rows.data?.length ?? 0} offset={offset} set={set} />
-      )}
-      {read.error && <p role="alert">{read.error.message}</p>}
+          {visible?.map((x) => (
+            <Link
+              key={x.id}
+              to={'/conversations/' + x.id}
+              className="entry"
+              aria-label={x.display_name ?? 'YouTube prospect'}
+              aria-current={id === x.id ? 'page' : undefined}
+            >
+              <div className="lineup">
+                {x.avatar_url ? (
+                  <img
+                    loading="lazy"
+                    src={x.avatar_url}
+                    alt=""
+                    className="size-9 rounded-full"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <span className="chip">{(x.display_name ?? '?').slice(0, 1)}</span>
+                )}
+                <strong>{x.display_name ?? 'YouTube prospect'}</strong>
+                {!!x.unread_count && (
+                  <b className="rounded-full bg-indigo-700 px-2 text-white">
+                    {x.unread_count}
+                  </b>
+                )}
+              </div>
+              <span dir="auto">
+                {id === x.id ? 'Open thread' : (x.preview ?? 'Preview unavailable')}
+              </span>
+              <small>
+                {human(x.status)} · {date(x.last_message_at)}
+              </small>
+            </Link>
+          ))}
+          <Paging size={25} count={list.data?.length ?? 0} offset={offset} set={set} />
+        </aside>
+        <div className="thread">
+          {!id ? (
+            <div className="m-auto max-w-sm px-6 py-24 text-center">
+              <span className="eyebrow">Public replies</span>
+              <h2>Choose a conversation</h2>
+              <p className="hint">
+                Select a name to see the thread, review earlier messages and prepare your
+                response.
+              </p>
+            </div>
+          ) : (
+            <>
+              <Link className="block p-4" to="/conversations">
+                ← All conversations
+              </Link>
+              {detail.isLoading && <p role="status">Loading thread…</p>}
+              {detail.error && (
+                <Button onClick={() => void detail.refetch()}>
+                  Retry opening this thread
+                </Button>
+              )}
+              {!row && detail.data && (
+                <p role="status">
+                  This thread is unavailable. Choose another conversation.
+                </p>
+              )}
+              {row && (
+                <>
+                  <header className="space-y-1 border-b px-5 pb-4">
+                    <h2>{row.display_name ?? 'YouTube prospect'}</h2>
+                    <p>Public YouTube conversation · {human(row.status)}</p>
+                    <p className="hint">
+                      {row.campaign} ·{' '}
+                      <a
+                        href={
+                          'https://www.youtube.com/watch?v=' +
+                          encodeURIComponent(row.video) +
+                          '&lc=' +
+                          encodeURIComponent(row.parent)
+                        }
+                      >
+                        View video and thread
+                      </a>
+                    </p>
+                    {!!row.unread_count && (
+                      <Button
+                        variant="secondary"
+                        disabled={read.isPending}
+                        onClick={() => read.mutate(row.id)}
+                      >
+                        Mark {row.unread_count} unread as read
+                      </Button>
+                    )}
+                  </header>
+                  <Timeline
+                    key={row.id}
+                    id={row.id}
+                    destination={
+                      row.campaign + ' · ' + row.video + ' · Thread ' + row.parent
+                    }
+                    active={row.status === 'ACTIVE'}
+                    suggestedLanguage={
+                      row.preferred_reply_language ??
+                      (row.prospect_language && row.prospect_language !== 'und'
+                        ? row.prospect_language
+                        : row.expected_prospect_language)
+                    }
+                  />
+                </>
+              )}
+            </>
+          )}
+          {read.error && <p role="alert">Could not mark this thread read. Try again.</p>}
+        </div>
+      </div>
     </section>
   )
 }
 export function Notifications() {
   const [offset, set] = useState(0)
+  const [unread, filter] = useState(false)
   const rows = useInbox('notifications', z.array(notification), undefined, offset)
   const read = useMarkRead('notificationRead')
   return (
     <section className="max-w-3xl space-y-3">
       <h1 className="text-3xl font-bold">Notifications</h1>
+      <div className="pagehead">
+        <label className="lineup">
+          <input
+            type="checkbox"
+            checked={unread}
+            onChange={(e) => filter(e.target.checked)}
+          />
+          Unread on this page
+        </label>
+        <Link to="/settings#publishing">Notification preferences</Link>
+      </div>
       {rows.isLoading && <p>Loading notifications…</p>}
       {rows.error && <p role="alert">{rows.error.message}</p>}
-      {rows.data?.length === 0 && <p>No notifications.</p>}
-      {rows.data?.map((n) => (
-        <Card key={n.id} className="space-y-2 p-4">
-          <Link
-            className="font-semibold"
-            to={n.conversation_id ? '/conversations/' + n.conversation_id : '/settings'}
-          >
-            {n.title}
-          </Link>
-          <p>
-            {n.display_name} · {n.campaign} · {date(n.created_at)}
-          </p>
-          {n.read_at ? (
-            <small>Read</small>
-          ) : (
-            <Button onClick={() => read.mutate(n.id)}>Mark as read</Button>
-          )}
-        </Card>
-      ))}
+      {rows.data?.length === 0 && (
+        <p>No notifications. New replies and operational updates will appear here.</p>
+      )}
+      {unread && !!rows.data?.length && rows.data.every((n) => n.read_at) && (
+        <p>All caught up on this page.</p>
+      )}
+      {rows.data
+        ?.filter((n) => !unread || !n.read_at)
+        .map((n) => (
+          <Card key={n.id} className="space-y-2 p-4">
+            <Link
+              className="font-semibold"
+              to={n.conversation_id ? '/conversations/' + n.conversation_id : '/settings'}
+            >
+              {n.title}
+            </Link>
+            <p>
+              {n.display_name} · {n.campaign} · {date(n.created_at)}
+            </p>
+            {n.read_at ? (
+              <small>Read</small>
+            ) : (
+              <Button onClick={() => read.mutate(n.id)}>Mark as read</Button>
+            )}
+          </Card>
+        ))}
       {read.error && <p role="alert">{read.error.message}</p>}
       <Paging size={25} count={rows.data?.length ?? 0} offset={offset} set={set} />
     </section>

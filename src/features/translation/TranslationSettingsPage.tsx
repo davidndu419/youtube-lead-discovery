@@ -75,6 +75,10 @@ export function TranslationSettingsPage() {
         >
           Translation Settings
         </h1>
+        <p className="hint">
+          Keep external translation off until data processing and free-only billing are
+          verified. Review original wording before any public reply.
+        </p>
         <p className="mt-2 text-sm leading-6 text-slate-600">
           Configure comment and conversation translation independently of AI Mode.
           Original YouTube text is always preserved as the source of truth.

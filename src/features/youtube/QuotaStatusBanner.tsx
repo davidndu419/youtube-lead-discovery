@@ -16,6 +16,7 @@ export function QuotaStatusBanner() {
     data.controls.all ||
     quota?.stopped === true ||
     data.connection?.status === 'REAUTHORIZATION_REQUIRED'
+  if (!warning) return null
   return (
     <aside
       aria-label="YouTube status"

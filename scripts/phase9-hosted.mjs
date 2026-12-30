@@ -43,6 +43,7 @@ export async function checkOperations({ owner, member, outsider, password }) {
       ])
         await page.getByRole('heading', { name, exact: true }).waitFor()
       await page.getByText('Retention', { exact: true }).waitFor()
+      page.once('dialog', (dialog) => dialog.accept())
       await page.getByRole('button', { name: 'Emergency stop publishing' }).click()
       await page.getByText('Control updated.').waitFor()
       assert.equal((await call(owner, 'status')).data.publishingPaused, true)

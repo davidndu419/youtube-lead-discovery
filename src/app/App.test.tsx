@@ -174,15 +174,13 @@ describe('Authenticated application shell', () => {
     expect(screen.queryByRole('heading', { name: 'Campaigns' })).not.toBeInTheDocument()
   })
 
-  it('labels unfinished destinations honestly', async () => {
+  it('opens the real review route and communicates the hold', async () => {
     renderApp('/lead-discovery')
 
     expect(
       await screen.findByRole('heading', { name: 'Lead Discovery' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { name: 'Not implemented yet' }),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/Live qualification is restricted/)).toBeInTheDocument()
     expect(screen.queryByText(/mock campaign/i)).not.toBeInTheDocument()
   })
 
@@ -199,6 +197,22 @@ describe('Authenticated application shell', () => {
     expect(screen.getByRole('button', { name: 'Create draft' })).toBeEnabled()
   })
 
+  it('reopens onboarding and walks through a synthetic public thread', async () => {
+    const user = userEvent.setup()
+    renderApp('/help')
+    expect(await screen.findByRole('heading', { name: 'Help & Setup' })).toBeVisible()
+    expect(screen.getByText('Review channel access')).toBeVisible()
+    await user.click(screen.getByText('Compare keyword decisions'))
+    await user.click(screen.getByText('video editor hire me'))
+    expect(screen.getByText(/Excluded. The positive phrase/)).toBeVisible()
+    for (let i = 0; i < 5; i++)
+      await user.click(screen.getByRole('button', { name: 'Next example' }))
+    expect(screen.getByText(/Nothing will be sent/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Simulate publication' }))
+    expect(screen.getByText(/Only a later reply/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Next example' }))
+    expect(screen.getByText(/Uso un tel/)).toBeVisible()
+  })
   it('opens and closes the mobile navigation dialog accessibly', async () => {
     const user = userEvent.setup()
     renderApp()

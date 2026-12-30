@@ -381,6 +381,16 @@ try {
       readers: { member: memberFixture.client, outsider: ownerB.client, anonymous },
     })
   }
+  if (process.argv.includes('--redesign')) {
+    const { checkHostedInbox } = await import('./phase11-hosted.mjs')
+    await checkHostedInbox({
+      owner: ownerA,
+      member: memberFixture,
+      outsider: ownerB,
+      service: admin,
+      password: testPassword,
+    })
+  }
   if (process.argv.includes('--inbox')) {
     const { checkHostedInbox } = await import('./phase8-hosted-inbox.mjs')
     await checkHostedInbox({

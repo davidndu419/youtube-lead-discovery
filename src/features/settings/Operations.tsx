@@ -1,5 +1,5 @@
 import { useDebounced } from '@/lib/useDebounced'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -113,7 +113,29 @@ export function Activity({ campaign }: { campaign?: string }) {
         the current state. SignalDesk calculates these counts independently of YouTube.
       </p>
       {data.data ? (
-        <Totals values={data.data} />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          {Object.entries(data.data).map(([key, value]) => (
+            <Link
+              key={key}
+              className="rounded-lg border p-3 hover:bg-indigo-50"
+              to={
+                (
+                  {
+                    'Unread notices': '/notifications',
+                    'Campaigns active': '/campaigns',
+                    'Scans started': '/campaigns',
+                    'Comments linked': '/lead-discovery',
+                    'Replies published': '/potential-engagements',
+                    'Conversations opened': '/conversations',
+                  } as Record<string, string>
+                )[key] ?? '/campaigns'
+              }
+            >
+              <span className="block text-sm text-slate-600">{key}</span>
+              <strong className="mt-2 block text-2xl">{value.toLocaleString()} ↗</strong>
+            </Link>
+          ))}
+        </div>
       ) : (
         <p>{data.error ? 'Activity unavailable.' : 'Loading activity...'}</p>
       )}
@@ -168,6 +190,11 @@ export function Operations() {
     },
   })
   const s = q.data
+  const loaded = Boolean(s)
+  useEffect(() => {
+    if (loaded && window.location.hash === '#publishing')
+      document.getElementById('publishing')?.scrollIntoView?.()
+  }, [loaded])
   if (!s)
     return (
       <p role="status">
@@ -179,7 +206,9 @@ export function Operations() {
   return (
     <>
       <Card className="space-y-4 p-5">
-        <h2 className="text-xl font-semibold">Operational controls</h2>
+        <h2 id="publishing" className="text-xl font-semibold">
+          Operational controls
+        </h2>
         <p>
           Public replies are{' '}
           {s.publishingPaused ? 'paused' : 'subject to review and dispatch checks'}.
@@ -189,7 +218,14 @@ export function Operations() {
             <Button
               className="bg-red-700 text-white hover:bg-red-800"
               disabled={change.isPending}
-              onClick={() => change.mutate('stop')}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    'Stop publishing for this workspace? Replies already sent to YouTube cannot be recalled.',
+                  )
+                )
+                  change.mutate('stop')
+              }}
             >
               Emergency stop publishing
             </Button>
@@ -243,7 +279,9 @@ export function Operations() {
       </Card>
       {s.maintenance && (
         <Card className="space-y-4 p-5">
-          <h2 className="text-xl font-semibold">Retention and worker health</h2>
+          <h2 id="health" className="text-xl font-semibold">
+            Retention and worker health
+          </h2>
           <p>
             Source records are reviewed by day 29 and redacted by day 30 if renewal fails.
             The worker checks deadlines every five minutes, including during pauses.
@@ -299,7 +337,9 @@ export function Operations() {
       )}
       {s.audit && (
         <Card className="space-y-3 p-5">
-          <h2 className="text-xl font-semibold">Audit history</h2>
+          <h2 id="audit" className="text-xl font-semibold">
+            Audit history
+          </h2>
           <label className="flex flex-wrap items-center gap-2">
             Filter by action
             <input
@@ -340,7 +380,9 @@ export function Operations() {
         </Card>
       )}
       <Card className="space-y-3 p-5">
-        <h2 className="text-xl font-semibold">Data and privacy</h2>
+        <h2 id="privacy" className="text-xl font-semibold">
+          Data and privacy
+        </h2>
         <p>
           SignalDesk uses YouTube API Services to display public comments, channel
           information and replies. Public replies are visible on YouTube. SignalDesk is

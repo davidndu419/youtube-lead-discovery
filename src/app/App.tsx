@@ -65,6 +65,8 @@ const Conversations = lazy(() =>
 const Notifications = lazy(() =>
   import('@/features/conversations/Inbox').then((m) => ({ default: m.Notifications })),
 )
+const Help = lazy(() => import('@/features/foundation/Help'))
+const Discovery = lazy(() => import('@/features/keywords/Discovery'))
 export function App() {
   return (
     <Recovery>
@@ -81,11 +83,15 @@ export function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AppShell />}>
               <Route index element={<FoundationDashboard />} />
+              <Route path="help" element={<Help />} />
+              <Route path="lead-discovery" element={<Discovery />} />
               {navigationItems
                 .filter(
                   (item) =>
                     ![
                       '/',
+                      '/help',
+                      '/lead-discovery',
                       '/campaigns',
                       '/keyword-management',
                       '/people',

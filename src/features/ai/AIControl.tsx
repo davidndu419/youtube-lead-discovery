@@ -133,6 +133,10 @@ export function AIControl({
         {full ? 'AI Control Centre' : candidate ? a.source : 'Campaign intelligence'} · AI
         Mode {a.enabled ? 'on' : 'off'}
       </h2>
+      <p className="hint">
+        External processing requires approval and verified free-only billing. A configured
+        provider alone does not authorize use.
+      </p>
       {!candidate && (
         <p>
           {n.pending} awaiting evaluation · {n.relevant} AI relevant · {n.irrelevant} AI

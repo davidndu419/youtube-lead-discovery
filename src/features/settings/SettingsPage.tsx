@@ -84,6 +84,19 @@ export function SettingsPage() {
         </p>
       </div>
 
+      <nav aria-label="Settings sections" className="tools lineup">
+        <a href="#general">General</a>
+        <Link to="/youtube-connection">Connections</Link>
+        <a href="#publishing">Publishing and alerts</a>
+        {canManage && (
+          <>
+            <a href="#health">Maintenance</a>
+            <a href="#audit">Audit</a>
+          </>
+        )}
+        <a href="#privacy">Privacy</a>
+      </nav>
+      <span id="general" />
       <Card className="grid gap-5 p-6 sm:grid-cols-3">
         <Identity label="Workspace" value={context.workspace.name} />
         <Identity label="Signed-in user" value={auth.user.email ?? auth.user.id} />

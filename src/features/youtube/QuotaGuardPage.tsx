@@ -134,6 +134,7 @@ function DataTable({
 }
 
 export function QuotaGuardPage() {
+  const liveScansOnHold = true
   const { workspace, role } = useWorkspace()
   const { user } = useAuth()
   const client = useQueryClient()
@@ -187,6 +188,18 @@ export function QuotaGuardPage() {
         <>
           <Card className="space-y-3 p-5">
             <h2 className="text-xl font-semibold">App measured / estimated</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {g.buckets.map((b) => (
+                <label key={b.name}>
+                  {b.name} &middot; {b.remaining} of {b.limit} left today
+                  <progress
+                    className="block w-full accent-indigo-600"
+                    value={Math.max(0, b.limit - b.remaining)}
+                    max={Math.max(1, b.limit)}
+                  />
+                </label>
+              ))}
+            </div>
             <p>
               Google Cloud project <strong>{g.project ?? 'Unconfigured'}</strong>
             </p>
@@ -249,11 +262,14 @@ export function QuotaGuardPage() {
               'https://kpiiaivxihdnmalrevxn.supabase.co' && (
               <Card className="space-y-3 p-5">
                 <h2 className="text-xl font-semibold">DEV video scan</h2>
+                <p className="notice">
+                  Live scans are on hold pending YouTube policy review.
+                </p>
                 <form
                   className="flex flex-wrap items-end gap-3"
                   onSubmit={(e) => {
                     e.preventDefault()
-                    void act('scan', { url, resume })
+                    if (!liveScansOnHold) void act('scan', { url, resume })
                   }}
                 >
                   <label className="grid gap-1">
@@ -276,7 +292,11 @@ export function QuotaGuardPage() {
                   </label>
                   <Button
                     disabled={
-                      pending || g.controls.all || g.controls.scanning || !g.project
+                      liveScansOnHold ||
+                      pending ||
+                      g.controls.all ||
+                      g.controls.scanning ||
+                      !g.project
                     }
                   >
                     Run scan
