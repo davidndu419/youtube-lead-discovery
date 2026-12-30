@@ -376,10 +376,8 @@ export function TranslationSettingsPage() {
         </p>
       </Card>
 
-      <Card className="space-y-3 p-5">
-        <h2 className="text-lg font-semibold text-slate-950">
-          Recent translation jobs and provider errors
-        </h2>
+      <details className="panel space-y-3">
+        <summary>Recent translation jobs and provider errors</summary>
         {s.recent.length === 0 && s.recentErrors.length === 0 ? (
           <p className="text-sm text-slate-600">No recent translation requests.</p>
         ) : (
@@ -408,7 +406,7 @@ export function TranslationSettingsPage() {
             ))}
           </div>
         )}
-      </Card>
+      </details>
     </section>
   )
 }

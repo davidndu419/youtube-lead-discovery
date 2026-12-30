@@ -106,8 +106,8 @@ function DataTable({
 }) {
   if (!rows.length) return <p className="text-sm text-slate-600">{empty}</p>
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
+    <div className="overflow-x-auto" role="region" aria-label={headers.join(', ')}>
+      <table className="w-full min-w-[34rem] text-left text-sm">
         <thead>
           <tr>
             {headers.map((h) => (
@@ -188,6 +188,9 @@ export function QuotaGuardPage() {
         <>
           <Card className="space-y-3 p-5">
             <h2 className="text-xl font-semibold">App measured / estimated</h2>
+            <p className="hint">
+              Daily YouTube allowance. Scroll each table sideways for more detail.
+            </p>
             <div className="grid gap-4 sm:grid-cols-2">
               {g.buckets.map((b) => (
                 <label key={b.name}>
@@ -225,11 +228,14 @@ export function QuotaGuardPage() {
               empty="No active quota buckets."
             />
             <p>Pacific reset {when(g.resetsAt)}</p>
-            <p>
-              Latest reconciliation{' '}
-              {g.reconciledAt ? when(g.reconciledAt) : 'No manual observation recorded'}
-              {g.lastVariance != null && ` · Variance ${g.lastVariance} units`}
-            </p>
+            <details>
+              <summary>Compare with provider observations</summary>{' '}
+              <p>
+                Latest reconciliation{' '}
+                {g.reconciledAt ? when(g.reconciledAt) : 'No manual observation recorded'}
+                {g.lastVariance != null && ` · Variance ${g.lastVariance} units`}
+              </p>
+            </details>
             {g.buckets.some((b) => b.name === 'general' && b.remaining === 0) && (
               <p role="status">General capacity exhausted. Scans are deferred.</p>
             )}
@@ -354,69 +360,76 @@ export function QuotaGuardPage() {
                   </Button>
                 ))}
           </Card>
-          <Card className="space-y-3 p-5">
-            <h2 className="text-xl font-semibold">Recent reservations</h2>
-            <DataTable
-              headers={[
-                'Job',
-                'Workload',
-                'State',
-                'Reserved',
-                'Consumed',
-                'Released',
-                'Expires',
-                'Reason',
-              ]}
-              rows={g.reservations.map((r) => [
-                r.job_id ?? '—',
-                r.purpose ?? 'SCAN',
-                r.state,
-                r.reserved_units,
-                r.consumed_units,
-                r.released_units,
-                when(r.expires_at),
-                r.release_reason ?? '—',
-              ])}
-              empty="No recent reservations."
-            />
-          </Card>
-          <Card className="space-y-3 p-5">
-            <h2 className="text-xl font-semibold">Recent YouTube API usage</h2>
-            <DataTable
-              headers={[
-                'Time',
-                'Method',
-                'Workload',
-                'Decision',
-                'Outcome',
-                'Units',
-                'Reference',
-              ]}
-              rows={g.usage.map((u) => [
-                when(u.created_at),
-                u.method_name,
-                u.purpose ?? '—',
-                u.decision,
-                u.outcome,
-                u.charged_estimate,
-                u.correlation_id,
-              ])}
-              empty="No API attempts recorded."
-            />
-          </Card>
-          <Card className="space-y-3 p-5">
-            <h2 className="text-xl font-semibold">Blocked and deferred requests</h2>
-            <DataTable
-              headers={['Time', 'Operation', 'Reason', 'Reference']}
-              rows={g.blocked.map((b) => [
-                when(b.created_at),
-                b.operation,
-                b.reason,
-                b.correlation_id,
-              ])}
-              empty="No recent blocked or deferred requests."
-            />
-          </Card>
+          <details className="panel space-y-4">
+            <summary>Advanced usage and reservation history</summary>
+            <p className="hint">
+              These records cover YouTube only. Check AI Control Centre and Translation
+              Settings for their separate allowances.
+            </p>{' '}
+            <Card className="space-y-3 p-5">
+              <h2 className="text-xl font-semibold">Recent reservations</h2>
+              <DataTable
+                headers={[
+                  'Job',
+                  'Workload',
+                  'State',
+                  'Reserved',
+                  'Consumed',
+                  'Released',
+                  'Expires',
+                  'Reason',
+                ]}
+                rows={g.reservations.map((r) => [
+                  r.job_id ?? '—',
+                  r.purpose ?? 'SCAN',
+                  r.state,
+                  r.reserved_units,
+                  r.consumed_units,
+                  r.released_units,
+                  when(r.expires_at),
+                  r.release_reason ?? '—',
+                ])}
+                empty="No recent reservations."
+              />
+            </Card>
+            <Card className="space-y-3 p-5">
+              <h2 className="text-xl font-semibold">Recent YouTube API usage</h2>
+              <DataTable
+                headers={[
+                  'Time',
+                  'Method',
+                  'Workload',
+                  'Decision',
+                  'Outcome',
+                  'Units',
+                  'Reference',
+                ]}
+                rows={g.usage.map((u) => [
+                  when(u.created_at),
+                  u.method_name,
+                  u.purpose ?? '—',
+                  u.decision,
+                  u.outcome,
+                  u.charged_estimate,
+                  u.correlation_id,
+                ])}
+                empty="No API attempts recorded."
+              />
+            </Card>
+            <Card className="space-y-3 p-5">
+              <h2 className="text-xl font-semibold">Blocked and deferred requests</h2>
+              <DataTable
+                headers={['Time', 'Operation', 'Reason', 'Reference']}
+                rows={g.blocked.map((b) => [
+                  when(b.created_at),
+                  b.operation,
+                  b.reason,
+                  b.correlation_id,
+                ])}
+                empty="No recent blocked or deferred requests."
+              />
+            </Card>
+          </details>
         </>
       )}
     </section>

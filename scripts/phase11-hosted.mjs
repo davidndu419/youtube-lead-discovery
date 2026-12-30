@@ -1,9 +1,8 @@
-import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { chromium } from '@playwright/test'
 
 export async function checkHostedInbox({ owner, member, outsider, password, service }) {
-  const translation = false
+  const diagnostics = process.argv.includes('--diagnostics-only')
   const workspaceId = owner.workspaceId
   const action = (client, body) =>
     client.functions.invoke('youtube', { body: { workspaceId, ...body } })
@@ -40,22 +39,6 @@ export async function checkHostedInbox({ owner, member, outsider, password, serv
     return id
   }
   try {
-    if (translation)
-      assert.ifError(
-        (
-          await owner.client.rpc('phase7', {
-            p_workspace: workspaceId,
-            p_action: 'configure',
-            p_data: {
-              enabled: true,
-              preferredLanguage: 'en',
-              provider: 'deepl_free',
-              charLimit: 50000,
-              requestLimit: 200,
-            },
-          })
-        ).error,
-      )
     // Synthetic, already-published history for display acceptance only.
     // This workspace has no Google credential and no dispatchable work.
     const date = new Date().toISOString()
@@ -116,39 +99,16 @@ export async function checkHostedInbox({ owner, member, outsider, password, serv
       ['OPERATOR', 'First manual reply'],
       ['CONTACT', 'Gracias por responder · شكراً · ありがとうございます'],
     ]) {
-      const message = await insert('conversation_messages', {
+      await insert('conversation_messages', {
         conversation_id: conversation,
         youtube_comment_id: 'fixture-' + sender,
         parent_youtube_comment_id: 'fixture-parent',
         sender_type: sender,
         original_text: body,
-        ...(translation && sender === 'CONTACT'
-          ? {
-              language_code: 'es',
-              original_text: 'Gracias por responder',
-              translation_text: 'Thanks for replying',
-              translation_language: 'en',
-              translation_provider: 'deepl_free',
-            }
-          : {}),
         published_at:
           sender === 'CONTACT' ? date : new Date(Date.parse(date) - 60000).toISOString(),
         publication_status: 'PUBLISHED',
       })
-      if (translation && sender === 'CONTACT')
-        await insert('translation_records', {
-          source_entity_type: 'conversation_message',
-          source_entity_id: message,
-          source_text_hash: createHash('sha256')
-            .update('Gracias por responder')
-            .digest('hex'),
-          source_language: 'es',
-          target_language: 'en',
-          translated_text: 'Thanks for replying',
-          provider: 'deepl_free',
-          model: 'deepl-v2-free',
-          status: 'COMPLETED',
-        })
     }
     await insert('notifications', {
       user_id: owner.user.id,
@@ -161,9 +121,18 @@ export async function checkHostedInbox({ owner, member, outsider, password, serv
       body: 'Fixture response',
     })
     const origin = 'https://youtube-lead-discovery.vercel.app'
-    for (const width of [1366, 390]) {
+    for (const width of process.argv.includes('--phone-only') ? [390] : [1366, 390]) {
       const page = await browser.newPage({ viewport: { width, height: 880 } })
       page.setDefaultTimeout(35000)
+      async function visit(path) {
+        try {
+          await page.goto(origin + path, { waitUntil: 'domcontentloaded' })
+        } catch (error) {
+          if (!/ERR_TIMED_OUT|ERR_CONNECTION_RESET|Timeout/.test(String(error)))
+            throw error
+          await page.goto(origin + path, { waitUntil: 'domcontentloaded' })
+        }
+      }
       const snap = async (name) => {
         await page.waitForTimeout(1000)
         const stats = await page.evaluate(() => [
@@ -179,38 +148,51 @@ export async function checkHostedInbox({ owner, member, outsider, password, serv
           assert.ok(actual <= w + 1, name + ' ' + w + ' overflows to ' + actual)
         }
         await page.screenshot({
-          path: 'docs/phase11/' + 'after' + '/' + width + '-' + name + '.jpg',
+          path: 'docs/phase11/after/' + width + '-' + name + '.jpg',
           quality: 75,
           mask: [page.getByText(/@example\.invalid/).filter({ visible: true })],
         })
       }
-      await page.goto(origin + '/sign-in')
+      await visit('/sign-in')
       await page.getByLabel('Email address').waitFor()
       await snap('auth')
       await page.getByLabel('Email address').fill(owner.user.email)
       await page.getByLabel('Password', { exact: true }).fill(password)
       await page.getByRole('button', { name: 'Sign in' }).click()
       await page.waitForURL((u) => u.pathname === '/')
-      for (const route of [
-        '',
-        'campaigns',
-        'campaigns/new',
-        'campaigns/' + campaign,
-        'keyword-management',
-        'lead-discovery',
-        'potential-engagements',
-        'people',
-        'conversations',
-        'conversations/' + conversation,
-        'notifications',
-        'ai-control-centre',
-        'translation-settings',
-        'youtube-connection',
-        'quota-guard',
-        'settings',
-        'help',
-      ]) {
-        await page.goto(origin + '/' + route)
+      for (const route of diagnostics
+        ? ['campaigns', 'ai-control-centre', 'translation-settings', 'quota-guard']
+        : [
+            '',
+            'campaigns',
+            'campaigns/new',
+            'campaigns/' + campaign,
+            'keyword-management',
+            'lead-discovery',
+            'potential-engagements',
+            'people',
+            'conversations',
+            'conversations/' + conversation,
+            'notifications',
+            'ai-control-centre',
+            'translation-settings',
+            'youtube-connection',
+            'quota-guard',
+            'settings',
+            'help',
+          ]) {
+        await visit('/' + route)
+        if (route === 'campaigns')
+          await page.getByRole('link', { name: 'Editing tutorials' }).first().waitFor()
+        if (route === 'quota-guard') {
+          const summary = page.getByText('Advanced usage and reservation history')
+          await summary.waitFor()
+          await summary.press('Enter')
+          await page.getByRole('heading', { name: 'Recent reservations' }).waitFor()
+          await summary.press('Enter')
+        }
+        if (route === 'translation-settings')
+          await page.getByText('Recent translation jobs and provider errors').waitFor()
         await page.locator('main').first().waitFor()
         await page.locator('main h1,main h2').first().waitFor()
         if (route.endsWith(conversation)) {
@@ -233,7 +215,11 @@ export async function checkHostedInbox({ owner, member, outsider, password, serv
               : route.replace('/', '-') || 'overview',
         )
       }
-      await page.goto(origin + '/campaigns/new')
+      if (diagnostics) {
+        await page.close()
+        continue
+      }
+      await visit('/campaigns/new')
       await page.getByLabel(/Campaign name/).fill('Example ' + width)
       await page.getByRole('button', { name: 'Create draft' }).click()
       await page.waitForURL(/setup=videos/)
@@ -256,7 +242,7 @@ export async function checkHostedInbox({ owner, member, outsider, password, serv
       }
       await page.getByRole('button', { name: 'Finish setup' }).click()
       await page.getByRole('button', { name: 'Continue setup' }).waitFor()
-      await page.goto(origin + '/help')
+      await visit('/help')
       for (const label of [
         'Next example',
         'Next example',

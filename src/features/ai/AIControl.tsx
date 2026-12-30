@@ -342,9 +342,12 @@ export function AIControl({
           {a.recent?.map((j) => (
             <article className="border-t pt-2" key={j.id}>
               <small>
-                {new Date(j.created_at).toLocaleString()} · {j.provider} {j.model} ·{' '}
-                {j.prompt}
+                {new Date(j.created_at).toLocaleString()} · {j.provider} ·{' '}
               </small>
+              <details>
+                <summary>Provider details</summary>
+                {j.model} {j.prompt}
+              </details>
               <p>
                 {human(j.classification ?? j.state)} {j.reason}{' '}
                 {j.error && human(j.error)} {j.review && human(j.review)}
@@ -420,6 +423,8 @@ function AIDraftReviewForm({
     >
       <p>AI suggestion. Approval queues this exact text for public posting on YouTube.</p>
       <textarea
+        dir="auto"
+        aria-label="Edit AI reply draft"
         className={input}
         name="reply"
         value={replyText}

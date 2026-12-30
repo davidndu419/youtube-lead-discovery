@@ -73,6 +73,9 @@ it('shows the project meter, live holds, remaining units and Pacific reset', asy
   expect(screen.getByRole('row', { name: /Search 100 0 0 100/ })).toBeVisible()
   expect(screen.getByRole('row', { name: /Video upload 100 0 0 100/ })).toBeVisible()
   expect(screen.getByText(/Pacific reset.*12\/14\/2026.*12:00:00 AM PST/)).toBeVisible()
+  expect(screen.getByText(/Latest reconciliation.*Variance 3 units/)).not.toBeVisible()
+  await userEvent.click(screen.getByText('Compare with provider observations'))
+  await userEvent.click(screen.getByText('Advanced usage and reservation history'))
   expect(screen.getByText(/Latest reconciliation.*Variance 3 units/)).toBeVisible()
   expect(
     screen.getByRole('row', { name: /fixture-job SCAN RESERVED 10 2 0/ }),
