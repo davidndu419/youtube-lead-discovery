@@ -209,3 +209,9 @@ Open Settings for publishing stop, notifications, maintenance, audit and confirm
 ## Phase 10 engineering (2026-12-28)
 
 Run node scripts/check-bundle.mjs after building and node scripts/phase1-cloud-integration.mjs --operations --release for authorized synthetic hosted coverage. See the [Phase 10 report](docs/PHASE10.md).
+
+## Phase 11 operator experience (2026-12-30)
+
+Start with the [operator guide](docs/USER_GUIDE.md). Use Help & Setup for the offline example. Provider and publishing restrictions remain in effect.
+
+See the [redesign report and pending acceptance checklist](docs/PHASE11.md) and [design system](docs/DESIGN_SYSTEM.md). Technical deployment does not authorize production release.

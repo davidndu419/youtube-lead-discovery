@@ -139,3 +139,9 @@ Development uses a shared cloud backend. The scheduler is active. Preserve the p
 ## Phase 10 engineering (2026-12-28)
 
 Shared project kpiiaivxihdnmalrevxn has 28 migrations. CI account restriction, recovery evidence, data policy and external authorization remain open. See the [Phase 10 report](PHASE10.md).
+
+## Phase 11 operator experience (2026-12-30)
+
+The operator interface now uses Overview, campaign setup, stored comment review and public conversation threads. Existing URLs and backend controls are preserved.
+
+See the [redesign report and pending acceptance checklist](PHASE11.md) and [design system](DESIGN_SYSTEM.md). Technical deployment does not authorize production release.

@@ -41,3 +41,9 @@ Review [Google OAuth web flow](https://developers.google.com/youtube/v3/guides/a
 ## Deferred live acceptance
 
 Preserve all earlier registers. Phase 12 requires policy clearance before real retrieval or qualification, verified billing isolation, processor authorization, controlled Gemini and Groq inference, DeepL and optional Azure translation, Google write consent, exact public reply confirmation, response detection, conversation activation, notices, real source refresh and removal, revocation and reconnect, deadline and emergency stop usability, quota reconciliation and comprehensive operator testing. Each is conditional on separate approval. No operator test is requested now.
+
+## Phase 11 operator experience (2026-12-30)
+
+Release remains blocked on YouTube derived data and profiling permission, external processing approval, free-only billing, disclosures, backup and physical restoration, GitHub billing, browser compatibility and controlled live acceptance.
+
+See the [redesign report and pending acceptance checklist](PHASE11.md) and [design system](DESIGN_SYSTEM.md). Technical deployment does not authorize production release.

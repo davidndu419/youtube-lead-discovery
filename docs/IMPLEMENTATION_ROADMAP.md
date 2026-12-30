@@ -717,3 +717,9 @@ Phase 9 delivers Settings, activity summaries, the publication stop, retention a
 ## Phase 10 engineering (2026-12-28)
 
 Review [release gates](RELEASE_READINESS.md) and [workflow inventory](UI_UX_AUDIT.md). Preserve separate Phase 11 redesign and Phase 12 live authorization. See the [Phase 10 report](PHASE10.md).
+
+## Phase 11 operator experience (2026-12-30)
+
+The redesign and automated validation precede separate operator acceptance. Phase 12 awaits explicit approval.
+
+See the [redesign report and pending acceptance checklist](PHASE11.md) and [design system](DESIGN_SYSTEM.md). Technical deployment does not authorize production release.

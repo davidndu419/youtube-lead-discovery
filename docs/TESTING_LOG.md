@@ -427,3 +427,9 @@ Implementation commits 176e388 and d070587. Deployment dpl_4pmtGeVVbRwHwK9Q91Pbq
 SQL 10 processed 120 expired synthetic comments in four batches in 2.02 seconds after migration. SQL 6 exercised 31 AI jobs, 30 translation jobs and 30 scan jobs together. SQL 7 checked the shared ceiling. SQL 8 replayed 50 replies twice, verified 52 total messages and a 25-notice page. SQL 5 covers paged identities. These bounded tests do not establish sustained throughput or physical restore.
 
 Hosted --operations --release passed at 1280 and 390 pixels, including role isolation, controls, audit filtering, notification preferences, deletion confirmation without submission, Quota Guard, disconnected channel, campaigns, prospects, people, conversations, notices, provider locks, keywords and Settings. Fixed a swallowed policy exception, build and lint errors, asynchronous route and filter test timing and Settings overflow. GitHub Actions failed before job startup due to the account billing restriction. See the [Phase 10 report](PHASE10.md).
+
+## Phase 11 operator experience (2026-12-30)
+
+The local suite includes the synthetic Help walkthrough. The signed-in harness adds --redesign for responsive checks, wizard navigation, public reply restrictions and screenshots. Run only against the explicitly authorized DEV project with isolated users. See the evidence below for the scope of each run.
+
+See the [redesign report and pending acceptance checklist](PHASE11.md) and [design system](DESIGN_SYSTEM.md). Technical deployment does not authorize production release.

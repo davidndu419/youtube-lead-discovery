@@ -105,3 +105,9 @@ Added workspace activity, emergency publication stop, operational notices, worke
 ## Phase 10 engineering (2026-12-28)
 
 Split protected screens, isolated caches, added CSP and asset budgets, fixed mobile overflow, hardened policy checks, private permissions, retention and translation limits. See the [Phase 10 report](PHASE10.md).
+
+## Phase 11 operator experience (2026-12-30)
+
+Reworked the shell, setup checklist, campaign wizard, Lead Discovery, engagement and directory filters, public reply review, conversation layout, provider explanations and Settings. Updated two transitive development package resolutions.
+
+See the [redesign report and pending acceptance checklist](PHASE11.md) and [design system](DESIGN_SYSTEM.md). Technical deployment does not authorize production release.
